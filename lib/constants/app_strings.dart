@@ -1,8 +1,7 @@
-/// Every piece of text the user sees in Sprint 1.
-/// Keeping text in one place makes the Nepali version (US-016, Sprint 2)
-/// a matter of adding a second map instead of editing every screen.
 class AppStrings {
   AppStrings._();
+
+  static String _t(String en, String ne) => en;
 
   static const String appName = "NAAP";
   static const String appNameNepali = "नाप";
@@ -76,4 +75,82 @@ class AppStrings {
   static const String heightOutOfRange = "Please check your height. It should be between 100 cm and 230 cm.";
   static const String centimetres = "cm";
   static const String feetInches = "ft / in";
+
+  // Additional Sprint 2 Strings
+  static String get fitSlim => _t("Slim", "स्लिम");
+  static String get fitRegular => _t("Regular", "नियमित");
+  static String get fitRelaxed => _t("Relaxed", "खुला");
+  static String hi(String name) => "Hi $name";
+  static String get pickedForYou => "Picked for you";
+  static String get popularNow => "Popular now";
+  static String get chest => "Chest";
+  static String get waist => "Waist";
+  static String get hip => "Hip";
+  static String get shoulder => "Shoulder";
+  static String get inseam => "Inseam";
+  static String get sleeve => "Sleeve";
+  static String get measurements => "Measurements";
+  static String get sampleNote => "Sample measurements. Scan to get your own.";
+  static String measuredOn(String date) => "Measured on $date";
+  static String price(int p) => "Rs. $p";
+  static String get scanToSeeSize => "Scan to see your size";
+  static String get yourSize => "Your size";
+  static String fitLabel(String fit) => "Fit: $fit";
+  static String get sizes => "Sizes";
+  static String get editHeight => "Edit height";
+  static String get editProfile => "Edit profile";
+  static String get requestBrand => "Request brand";
+  static String get brandName => "Brand name";
+  static String get send => "Send";
+  static String brandRequested(String name) => "Requested $name";
+  static String get whichBrands => "Which brands do you wear?";
+  static String get brandsHelp => "We use your brands to adjust size recommendations.";
+  static String continueWithCount(int count) => "Continue ($count)";
+  static String get cantFindIt => "Can't find your brand?";
+  static String get searchBrands => "Search brands";
+  static String get noBrandsMatch => "No brands match your search";
+  static String get runsSmall => "Runs small";
+  static String get runsLarge => "Runs large";
+  static String get trueToSize => "True to size";
+  static String get sizeGuide => "Size guide";
+  static String get yourBrands => "Your brands";
+  static String get brands => "Brands";
+  static String get otherBrands => "Other brands";
+  static String get seeAllMeasurements => "See all measurements";
+  static String get yourSizes => "Your sizes";
+  static String get tops => "Tops";
+  static String get jeans => "Jeans";
+  static String get dresses => "Dresses";
+  static String get noScanTitle => "Know your exact size";
+  static String get noScanBody => "Quick scan takes 30 seconds.";
+  static String get startBodyScan => "Start body scan";
+  static const List<String> monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  static String get enterEmail => "Enter your email";
+  static String get invalidEmail => "Invalid email address";
+  static String get passwordTooShort => "Password is too short";
+  static String get passwordNeedsNumber => "Password needs at least one number";
+  static String get enterName => "Enter your name";
+  static String get nameTooShort => "Name is too short";
+  static String get youreOffline => "You are offline. Showing saved data.";
+  static String get googleNeedsFirebase => "Google sign-in requires Firebase configuration.";
+  static String get welcomeBack => "Welcome back";
+  static String get logInToSee => "Log in to see your sizes";
+  static String get enterPassword => "Enter password";
+  static String get photoError => "Could not load photo";
+  static String get pickDateOfBirth => "Pick date of birth";
+  static String get tapToChoose => "Tap to choose";
+  static String get createYourAccount => "Create your account";
+  static String get measurementsPrivate => "Your measurements stay private";
+  static String get orWithEmail => "Or with email";
+  static String get typeYourHeight => "Type your height";
+  static String get tapToType => "Tap to type";
+  static String tooManyTries(String time) => "Too many tries. Try again in $time.";
+  static String get feedbackThanks => "Thank you for your feedback!";
+  static String get helpAndFeedback => "Help & Feedback";
+  static String get commonQuestions => "Common questions";
+  static String get searchHelp => "Search help questions";
+  static String get noHelpMatch => "No questions match your search";
+  static String get replayGuide => "Replay app guide";
+  static String get sendFeedback => "Send feedback";
+  static String get feedbackHint => "Tell us how we can improve...";
 }

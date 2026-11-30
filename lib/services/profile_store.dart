@@ -9,26 +9,6 @@ import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
 import '../utils/login_guard.dart';
 
-class NaapUser {
-  final String name;
-  final String email;
-  final bool emailVerified;
-
-  const NaapUser({
-    required this.name,
-    required this.email,
-    this.emailVerified = false,
-  });
-
-  NaapUser copyWith({String? name, String? email, bool? emailVerified}) {
-    return NaapUser(
-      name: name ?? this.name,
-      email: email ?? this.email,
-      emailVerified: emailVerified ?? this.emailVerified,
-    );
-  }
-}
-
 class AuthException implements Exception {
   final String code;
   final String message;
@@ -40,19 +20,54 @@ class AuthException implements Exception {
   String toString() => 'AuthException($code): $message';
 }
 
+class SessionStore {
+  static const String _key = 'naap_session_email';
+  static const String _timeKey = 'naap_session_time';
+  static const Duration maxAge = Duration(days: 30);
+
+  Future<void> save(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, email);
+    await prefs.setInt(_timeKey, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  Future<String?> readValidEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString(_key);
+    final time = prefs.getInt(_timeKey);
+    if (email == null || time == null) return null;
+    final savedAt = DateTime.fromMillisecondsSinceEpoch(time);
+    if (DateTime.now().difference(savedAt) > maxAge) {
+      await clear();
+      return null;
+    }
+    return email;
+  }
+
+  Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
+    await prefs.remove(_timeKey);
+  }
+}
+
 class AuthService {
   AuthService._();
   static final AuthService instance = AuthService._();
 
   static const Duration resetLinkLifetime = Duration(minutes: 30);
+
+  final SessionStore _session = SessionStore();
   final Random _random = Random.secure();
 
   NaapUser? _currentUser;
   NaapUser? get currentUser => _currentUser;
+
   String? lastDemoResetToken;
 
   String _userKey(String email) => 'naap_user_${email.trim().toLowerCase()}';
   String _guardKey(String email) => 'naap_guard_${email.trim().toLowerCase()}';
+  String _resetKey(String token) => 'naap_reset_$token';
 
   String _newSalt() {
     final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
@@ -89,7 +104,7 @@ class AuthService {
   Future<NaapUser> signUp({required String name, required String email, required String password}) async {
     final prefs = await SharedPreferences.getInstance();
     if (await _readUser(prefs, email) != null) {
-      throw AuthException('email-taken', AppStrings.emailTaken);
+      throw const AuthException('email-taken', AppStrings.emailTaken);
     }
     final salt = _newSalt();
     final data = {
@@ -102,7 +117,15 @@ class AuthService {
     await _writeUser(prefs, email, data);
     final user = _toUser(email, data);
     _currentUser = user;
+    await _session.save(user.email);
     return user;
+  }
+
+  Future<NaapUser> signInWithGoogle() async {
+    throw const AuthException(
+      'google-needs-firebase',
+      'Google sign-in will work once the team connects Firebase. Use email for now.',
+    );
   }
 
   Future<LoginGuard> _readGuard(SharedPreferences prefs, String email) async {
@@ -131,18 +154,84 @@ class AuthService {
             AppStrings.tooManyTries(LoginGuard.describe(LoginGuard.lockTime)),
             retryAfter: LoginGuard.lockTime);
       }
-      throw AuthException('wrong-credentials', AppStrings.wrongCredentials);
+      throw const AuthException('wrong-credentials', AppStrings.wrongCredentials);
     }
 
     guard.recordSuccess();
     await prefs.setString(_guardKey(email), jsonEncode(guard.toJson()));
     final user = _toUser(email, data);
     _currentUser = user;
+    await _session.save(user.email);
     return user;
+  }
+
+  Future<void> sendPasswordReset(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    lastDemoResetToken = null;
+    if (await _readUser(prefs, email) == null) return;
+    final token = base64UrlEncode(List<int>.generate(24, (_) => _random.nextInt(256)));
+    await prefs.setString(
+      _resetKey(token),
+      jsonEncode({
+        'email': email.trim().toLowerCase(),
+        'expiresAt': DateTime.now().add(resetLinkLifetime).millisecondsSinceEpoch,
+      }),
+    );
+    lastDemoResetToken = token;
+  }
+
+  Future<void> resetPassword({required String token, required String newPassword}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_resetKey(token));
+    if (raw == null) throw const AuthException('reset-expired', AppStrings.resetExpired);
+    final info = jsonDecode(raw) as Map<String, dynamic>;
+    await prefs.remove(_resetKey(token));
+    final expiresAt = DateTime.fromMillisecondsSinceEpoch(info['expiresAt'] as int);
+    if (!DateTime.now().isBefore(expiresAt)) {
+      throw const AuthException('reset-expired', AppStrings.resetExpired);
+    }
+    final email = info['email'] as String;
+    final data = await _readUser(prefs, email);
+    if (data == null) throw const AuthException('reset-expired', AppStrings.resetExpired);
+    final salt = _newSalt();
+    data['salt'] = salt;
+    data['hash'] = _hash(salt, newPassword);
+    await _writeUser(prefs, email, data);
+    await prefs.remove(_guardKey(email));
+  }
+
+  Future<NaapUser?> restoreSession() async {
+    final email = await _session.readValidEmail();
+    if (email == null) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final data = await _readUser(prefs, email);
+    if (data == null) {
+      await _session.clear();
+      return null;
+    }
+    _currentUser = _toUser(email, data);
+    return _currentUser;
   }
 
   Future<void> logOut() async {
     _currentUser = null;
+    await _session.clear();
+  }
+
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    final user = _currentUser;
+    if (user == null) throw const AuthException('not-signed-in', 'Please log in again.');
+    final prefs = await SharedPreferences.getInstance();
+    final data = await _readUser(prefs, user.email);
+    if (data == null ||
+        !_sameHash(_hash(data['salt'] as String, currentPassword), data['hash'] as String)) {
+      throw const AuthException('wrong-current', 'Your current password is not right.');
+    }
+    final salt = _newSalt();
+    data['salt'] = salt;
+    data['hash'] = _hash(salt, newPassword);
+    data['passwordChangedAt'] = DateTime.now().millisecondsSinceEpoch;
+    await _writeUser(prefs, user.email, data);
   }
 }
 

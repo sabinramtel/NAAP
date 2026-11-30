@@ -10,33 +10,6 @@ import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
 import 'sign_up_screen.dart';
 
-class NaapLogo extends StatelessWidget {
-  final double size;
-  const NaapLogo({super.key, this.size = 64});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: AppColors.blue,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          'N',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: size * 0.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class SocialButton extends StatelessWidget {
   final String label;
   final String image;
@@ -155,6 +128,33 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class NaapLogo extends StatelessWidget {
+  final double size;
+  const NaapLogo({super.key, this.size = 64});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: AppColors.blue,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          'N',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: size * 0.5,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),

@@ -1,3 +1,17 @@
+class NaapUser {
+  final String name;
+  final String email;
+  final bool emailVerified;
+
+  const NaapUser({required this.name, required this.email, this.emailVerified = false});
+
+  NaapUser copyWith({String? name, bool? emailVerified}) => NaapUser(
+        name: name ?? this.name,
+        email: email,
+        emailVerified: emailVerified ?? this.emailVerified,
+      );
+}
+
 /// What the user tells us during setup.
 /// Sprint 1: name, birth date, photo, height (US-011, US-012).
 /// Sprint 2: language (US-016), fit (US-013), styles (US-014), brands (US-015).
@@ -26,6 +40,8 @@ class UserProfile {
     this.styles,
     this.brands,
   });
+
+  bool get isComplete => name.isNotEmpty;
 
   UserProfile copyWith({
     String? name,
