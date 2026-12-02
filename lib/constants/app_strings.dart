@@ -153,4 +153,6 @@ class AppStrings {
   static String get replayGuide => "Replay app guide";
   static String get sendFeedback => "Send feedback";
   static String get feedbackHint => "Tell us how we can improve...";
+
+  static String? get scanPhotoBlurry => null;
 }
