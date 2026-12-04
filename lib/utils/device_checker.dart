@@ -19,7 +19,7 @@ class DeviceChecker {
   static final DeviceChecker instance = DeviceChecker._();
 
   // ── Dev toggle ──────────────────────────────────────────────────────────
-  static bool _forceUnsupported = false; // set true to test unsupported UI
+  static const bool _forceUnsupported = false; // set true to test unsupported UI
 
   // ── Public API ───────────────────────────────────────────────────────────
 

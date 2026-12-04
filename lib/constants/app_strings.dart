@@ -154,5 +154,7 @@ class AppStrings {
   static String get sendFeedback => "Send feedback";
   static String get feedbackHint => "Tell us how we can improve...";
 
-  static String? get scanPhotoBlurry => null;
+  static String get scanPhotoBlurry =>
+      'This photo looks blurry. Tap Retake to take a clearer shot.';
+  static String get enterManually => 'Enter measurements by hand';
 }
