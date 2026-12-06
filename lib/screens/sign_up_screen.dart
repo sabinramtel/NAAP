@@ -4,10 +4,11 @@ import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
 import '../constants/app_strings.dart';
-import '../services/profile_store.dart';
+import '../services/auth_service.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/social_button.dart';
 import 'login_screen.dart';
 
 /// US-001 (email sign-up) and US-002 (Google button).
@@ -36,7 +37,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         email: emailController.text,
         password: passController.text,
       );
-      final next = await AppFlow.screenAfterLogin(user);
+      final next = await AppFlow.screenAfterLogin(user); // Sprint 2: setup starts with language
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.verificationSent)));
       AppFlow.goAndClear(context, next);
@@ -53,7 +54,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _google() async {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.googleNeedsFirebase)));
+    try {
+      final user = await AuthService.instance.signInWithGoogle();
+      final next = await AppFlow.screenAfterLogin(user);
+      if (!mounted) return;
+      AppFlow.goAndClear(context, next);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   void _goToLogin() {
