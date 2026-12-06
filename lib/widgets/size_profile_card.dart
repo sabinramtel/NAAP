@@ -63,7 +63,7 @@ class SizeProfileCard extends StatelessWidget {
               ),
               const Spacer(),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(size, style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: Colors.white)),
                   const SizedBox(width: 12),

@@ -5,33 +5,16 @@ import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
+import '../services/auth_service.dart';
 import '../services/profile_store.dart';
 import '../utils/profile_helpers.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
-
-class ProfileAvatar extends StatelessWidget {
-  final String name;
-  final String? photoPath;
-  final double radius;
-
-  const ProfileAvatar({super.key, required this.name, this.photoPath, this.radius = 24});
-
-  @override
-  Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: AppColors.blue,
-      child: Text(
-        name.isNotEmpty ? name[0].toUpperCase() : '?',
-        style: TextStyle(color: Colors.white, fontSize: radius * 0.8, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-}
+import '../widgets/profile_avatar.dart';
 
 /// US-011: name, date of birth (18+) and an optional photo.
+/// With [editing] true it is opened from Home and simply goes back after saving.
 class ProfileSetupScreen extends StatefulWidget {
   final bool editing;
 
@@ -86,6 +69,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     });
   }
 
+  /// The picker shrinks the photo to 512 px wide, so we never store a 12 MB camera file.
   Future<void> _pickPhoto() async {
     try {
       final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 512, imageQuality: 85);
@@ -168,7 +152,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   label: AppStrings.fullName,
                   icon: Icons.person_outline,
                   validator: Validators.name,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() {}), // keeps the initials in step with the name
                 ),
                 const SizedBox(height: 14),
                 InkWell(
@@ -197,6 +181,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   ),
                 ),
                 const SizedBox(height: 28),
+                // US-011: Continue only becomes active once a name and a date are filled in.
                 PrimaryButton(
                   label: widget.editing ? AppStrings.save : AppStrings.continueText,
                   loading: loading,
