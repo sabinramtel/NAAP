@@ -1,17 +1,3 @@
-class NaapUser {
-  final String name;
-  final String email;
-  final bool emailVerified;
-
-  const NaapUser({required this.name, required this.email, this.emailVerified = false});
-
-  NaapUser copyWith({String? name, bool? emailVerified}) => NaapUser(
-        name: name ?? this.name,
-        email: email,
-        emailVerified: emailVerified ?? this.emailVerified,
-      );
-}
-
 /// What the user tells us during setup.
 /// Sprint 1: name, birth date, photo, height (US-011, US-012).
 /// Sprint 2: language (US-016), fit (US-013), styles (US-014), brands (US-015).
@@ -68,28 +54,28 @@ class UserProfile {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'birthDate': birthDate?.millisecondsSinceEpoch,
-        'photoPath': photoPath,
-        'heightCm': heightCm,
-        'prefersImperial': prefersImperial,
-        'language': language,
-        'fit': fit,
-        'styles': styles,
-        'brands': brands,
-      };
+    'name': name,
+    'birthDate': birthDate?.millisecondsSinceEpoch,
+    'photoPath': photoPath,
+    'heightCm': heightCm,
+    'prefersImperial': prefersImperial,
+    'language': language,
+    'fit': fit,
+    'styles': styles,
+    'brands': brands,
+  };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        name: (json['name'] as String?) ?? '',
-        birthDate: json['birthDate'] == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(json['birthDate'] as int),
-        photoPath: json['photoPath'] as String?,
-        heightCm: json['heightCm'] as int?,
-        prefersImperial: (json['prefersImperial'] as bool?) ?? false,
-        language: json['language'] as String?,
-        fit: json['fit'] as String?,
-        styles: (json['styles'] as List?)?.cast<String>(),
-        brands: (json['brands'] as List?)?.cast<String>(),
-      );
+    name: (json['name'] as String?) ?? '',
+    birthDate: json['birthDate'] == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(json['birthDate'] as int),
+    photoPath: json['photoPath'] as String?,
+    heightCm: json['heightCm'] as int?,
+    prefersImperial: (json['prefersImperial'] as bool?) ?? false,
+    language: json['language'] as String?,
+    fit: json['fit'] as String?,
+    styles: (json['styles'] as List?)?.cast<String>(),
+    brands: (json['brands'] as List?)?.cast<String>(),
+  );
 }

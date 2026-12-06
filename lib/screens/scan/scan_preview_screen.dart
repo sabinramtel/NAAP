@@ -173,7 +173,7 @@ class _BlurryBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              AppStrings.scanPhotoBlurry ?? 'Photo appears blurry. Please retake.',
+              AppStrings.scanPhotoBlurry,
               style: const TextStyle(color: Colors.white, fontSize: 14),
             ),
           ),

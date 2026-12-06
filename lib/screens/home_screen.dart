@@ -2,20 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../services/auth_service.dart';
 import '../services/connectivity_check.dart';
 import '../services/home_repository.dart';
 import '../services/measurement_store.dart';
 import '../services/profile_store.dart';
+import '../widgets/home_shortcuts.dart';
+import '../widgets/notification_bell.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/product_card.dart';
-import '../widgets/size_profile_card.dart';
+import '../widgets/promo_banner.dart';
+import '../widgets/size_card_carousel.dart';
 import '../widgets/skeleton_box.dart';
 import '../widgets/start_scan_card.dart';
+import 'body_scan_intro_screen.dart';
 import 'measurements_screen.dart';
 import 'product_screen.dart';
 
 /// The Home tab.
-/// US-017: size card, or a scan card before any measurements; placeholders while loading.
+/// US-017: size cards, or a scan card before any measurements; placeholders while loading.
+/// US-026: the size cards swipe (SizeCardCarousel). US-025: the offers banner (PromoBanner).
 /// US-020: "Picked for you" row.
 /// US-022: content from the phone first, offline banner, pull to refresh.
 /// The bell (US-021) and the shortcuts (US-019) are Unish's widgets placed here.
@@ -38,11 +44,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Reload when the fit, styles or measurements change elsewhere in the app.
     ProfileStore.instance.revision.addListener(_load);
     MeasurementStore.instance.revision.addListener(_load);
     _load();
   }
 
+  /// Phone data and the online check run at the same time. The content shows
+  /// as soon as the phone data is ready; the banner appears when the check ends.
   Future<void> _load() async {
     final online = ConnectivityCheck.isOnline().then((on) {
       if (mounted) setState(() => offline = !on);
@@ -64,12 +73,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _sizeSection() {
     final d = data;
-    if (d == null) return const SkeletonBox(height: 170, radius: 22);
+    if (d == null) return const SkeletonBox(height: SizeCardCarousel.height, radius: 22);
     final m = d.measurements;
     if (m == null) return StartScanCard(onStart: _openScan);
-    return SizeProfileCard(
+    return SizeCardCarousel(
       data: d,
-      onTap: () => Navigator.of(context)
+      onOpenMeasurements: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => MeasurementsScreen(measurements: m))),
     );
   }
@@ -93,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
             itemBuilder: (_, __) => const SkeletonBox(width: ProductCard.width, height: rowHeight),
           )
               : ListView.separated(
+            // Builds only the cards on screen, so the row stays light.
             scrollDirection: Axis.horizontal,
             itemCount: d.picks.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
@@ -124,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _load,
         child: ListView(
           controller: widget.scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(), // pull to refresh works even when short
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             if (offline) ...[const OfflineBanner(), const SizedBox(height: 12)],
@@ -132,67 +142,9 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 18),
             HomeShortcuts(onOpenTryOn: widget.onOpenTryOn),
             const SizedBox(height: 22),
+            const PromoBanner(),
+            const SizedBox(height: 22),
             _picksSection(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      icon: const Icon(Icons.notifications_outlined, color: AppColors.navy),
-      onPressed: () {},
-    );
-  }
-}
-
-class HomeShortcuts extends StatelessWidget {
-  final VoidCallback onOpenTryOn;
-
-  const HomeShortcuts({super.key, required this.onOpenTryOn});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: onOpenTryOn,
-            icon: const Icon(Icons.checkroom),
-            label: const Text('Virtual Try-On'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class BodyScanIntroScreen extends StatelessWidget {
-  const BodyScanIntroScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Body Scan')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('Get your precise measurements with a quick scan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: AppColors.navy)),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Start Scan'),
-            ),
           ],
         ),
       ),
