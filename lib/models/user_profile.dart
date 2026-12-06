@@ -27,6 +27,8 @@ class UserProfile {
     this.brands,
   });
 
+  bool get isComplete => name.isNotEmpty;
+
   UserProfile copyWith({
     String? name,
     DateTime? birthDate,

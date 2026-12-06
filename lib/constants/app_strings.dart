@@ -269,6 +269,10 @@ class AppStrings {
   static String hoursAgo(int n) => _t("$n h ago", "$n घण्टा अघि");
   static String daysAgo(int n) => _t("$n d ago", "$n दिन अघि");
 
+  static String get scanPhotoBlurry =>
+      _t("This photo looks blurry. Tap Retake to take a clearer shot.",
+          "यो फोटो धमिलो देखिन्छ। स्पष्ट फोटो खिच्न फेरि थिच्नुहोस्।");
+  static String get enterManually => _t("Enter measurements by hand", "नाप हातैले राख्नुहोस्");
 
   // Page dots, shared by welcome screens, Home guide, banner and size cards
   static String pageOf(int page, int total) => _t("Page $page of $total", "पृष्ठ $page / $total");
