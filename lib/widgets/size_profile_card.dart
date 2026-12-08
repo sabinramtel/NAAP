@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../services/home_repository.dart';
-import '../utils/fit_labels.dart';
-import '../utils/size_recommender.dart';
+import '../utils/pick.dart';
 
 /// US-017: the user's size for one kind of clothing (tops, jeans or dresses).
 /// Home shows one card per kind in SizeCardCarousel (US-026). Tapping a card
