@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth_service.dart';
 import '../services/home_repository.dart';
-import '../utils/size_recommender.dart';
+import '../utils/pick.dart';
 import 'page_dots.dart';
 import 'size_profile_card.dart';
 
