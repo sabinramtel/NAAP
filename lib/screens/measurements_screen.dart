@@ -60,30 +60,3 @@ class MeasurementsScreen extends StatelessWidget {
     );
   }
 }
-
-class BodyScanIntroScreen extends StatelessWidget {
-  const BodyScanIntroScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Body Scan')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('Get your precise measurements with a quick scan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: AppColors.navy)),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Start Scan'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
