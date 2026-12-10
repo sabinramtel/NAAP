@@ -8,30 +8,11 @@ import '../services/profile_store.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
+import 'forgot_password_screen.dart';
 import 'sign_up_screen.dart';
 
-class SocialButton extends StatelessWidget {
-  final String label;
-  final String image;
-  final VoidCallback onPressed;
-
-  const SocialButton({super.key, required this.label, required this.image, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Image.asset(image, width: 20, height: 20),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
-}
-
-/// US-003: log in with email and password.
+/// US-003: log in with email and password. Wrong details show one general message,
+/// and 5 wrong tries in a row pause logins for 5 minutes (see LoginGuard).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -66,7 +47,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _google() async {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.googleNeedsFirebase)));
+    try {
+      final user = await AuthService.instance.signInWithGoogle();
+      final next = await AppFlow.screenAfterLogin(user);
+      if (!mounted) return;
+      AppFlow.goAndClear(context, next);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -116,7 +105,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.only(top: 10, left: 4),
                     child: Text(error!, style: const TextStyle(color: AppColors.error)),
                   ),
-                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                    child: Text(AppStrings.forgotPassword),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 PrimaryButton(label: AppStrings.logIn, loading: loading, onPressed: _logIn),
                 const SizedBox(height: 14),
                 SocialButton(label: AppStrings.continueWithGoogle, image: googleImage, onPressed: _google),
@@ -158,6 +155,22 @@ class NaapLogo extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class SocialButton extends StatelessWidget {
+  final String label;
+  final String image;
+  final VoidCallback onPressed;
+  const SocialButton({super.key, required this.label, required this.image, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Image.asset(image, width: 20, height: 20),
+      label: Text(label),
     );
   }
 }

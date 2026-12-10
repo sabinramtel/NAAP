@@ -15,10 +15,6 @@ import 'measurements_screen.dart';
 import 'product_screen.dart';
 
 /// The Home tab.
-/// US-017: size card, or a scan card before any measurements; placeholders while loading.
-/// US-020: "Picked for you" row.
-/// US-022: content from the phone first, offline banner, pull to refresh.
-/// The bell (US-021) and the shortcuts (US-019) are Unish's widgets placed here.
 class HomeScreen extends StatefulWidget {
   final ScrollController scrollController;
   final VoidCallback onOpenTryOn;
@@ -128,9 +124,13 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             if (offline) ...[const OfflineBanner(), const SizedBox(height: 12)],
+            const SizeCardCarousel(),
+            const SizedBox(height: 12),
             _sizeSection(),
             const SizedBox(height: 18),
             HomeShortcuts(onOpenTryOn: widget.onOpenTryOn),
+            const SizedBox(height: 18),
+            const PromoBanner(),
             const SizedBox(height: 22),
             _picksSection(),
           ],
@@ -173,28 +173,50 @@ class HomeShortcuts extends StatelessWidget {
   }
 }
 
-class BodyScanIntroScreen extends StatelessWidget {
-  const BodyScanIntroScreen({super.key});
+class PromoBanner extends StatelessWidget {
+  const PromoBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(16)),
+      child: const Text('Promo: Find your size instantly', style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+class SizeCardCarousel extends StatelessWidget {
+  const SizeCardCarousel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int index = 0;
+  final ScrollController scrollController = ScrollController();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Body Scan')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('Get your precise measurements with a quick scan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: AppColors.navy)),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Start Scan'),
-            ),
-          ],
-        ),
+      body: HomeScreen(scrollController: scrollController, onOpenTryOn: () {}),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (i) => setState(() => index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.help_outline), label: 'Help'),
+        ],
       ),
     );
   }

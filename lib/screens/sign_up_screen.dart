@@ -36,7 +36,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         email: emailController.text,
         password: passController.text,
       );
-      final next = await AppFlow.screenAfterLogin(user);
+      final next = await AppFlow.screenAfterLogin(user); // Sprint 2: setup starts with language
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.verificationSent)));
       AppFlow.goAndClear(context, next);
@@ -53,7 +53,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _google() async {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.googleNeedsFirebase)));
+    try {
+      final user = await AuthService.instance.signInWithGoogle();
+      final next = await AppFlow.screenAfterLogin(user);
+      if (!mounted) return;
+      AppFlow.goAndClear(context, next);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   void _goToLogin() {
@@ -144,6 +152,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class SocialButton extends StatelessWidget {
+  final String label;
+  final String image;
+  final VoidCallback onPressed;
+  const SocialButton({super.key, required this.label, required this.image, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Image.asset(image, width: 20, height: 20),
+      label: Text(label),
     );
   }
 }

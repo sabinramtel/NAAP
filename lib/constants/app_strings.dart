@@ -76,7 +76,7 @@ class AppStrings {
   static const String centimetres = "cm";
   static const String feetInches = "ft / in";
 
-  // Additional Sprint 2 Strings
+  // Sprint 2 Strings
   static String get fitSlim => _t("Slim", "स्लिम");
   static String get fitRegular => _t("Regular", "नियमित");
   static String get fitRelaxed => _t("Relaxed", "खुला");
@@ -154,9 +154,9 @@ class AppStrings {
   static String get sendFeedback => "Send feedback";
   static String get feedbackHint => "Tell us how we can improve...";
 
-  static String get scanPhotoBlurry =>
-      'This photo looks blurry. Tap Retake to take a clearer shot.';
+  static String get scanPhotoBlurry => 'This photo looks blurry. Tap Retake to take a clearer shot.';
   static String get enterManually => 'Enter measurements by hand';
+  static String get measure => "Measure";
 
   static String get bodyScan => "Body Scan";
   static String get scanIntroBody => "Get your precise measurements with a quick camera scan.";
@@ -190,4 +190,58 @@ class AppStrings {
   static String get processingTitle => "Processing scan";
   static String get scanFailed => "Scan processing failed";
   static String get retakePhotos => "Retake photos";
+  static String stepOf(int page, int total) => "Step $page of $total";
+  static String get tabTryOn => "Try-On";
+
+  // Additional style, help, fit, change password, reset password strings
+  static String get styleCasual => "Casual";
+  static String get styleFormal => "Formal";
+  static String get styleEthnic => "Ethnic";
+  static String get styleSporty => "Sporty";
+  static String get styleStreet => "Street";
+  static String get styleMinimal => "Minimal";
+  static String get enterCurrentPassword => "Enter current password";
+  static String get differentPassword => "New password must be different";
+  static String get resetYourPassword => "Reset your password";
+  static String get resetIntro => "Enter your new password below.";
+  static String get openResetLinkDemo => "Open reset link (Demo)";
+  static List<String> get guideTitles => [bodyScan, tabTryOn, sizeGuide];
+  static List<String> get guideBodies => ["Guide body 1", "Guide body 2", "Guide body 3"];
+  static String get gotIt => "Got it";
+  static String get passwordChangedLogIn => "Password changed successfully. Please log in.";
+  static String get chooseNewPassword => "Choose a new password";
+  static String get fitSlimHelp => "Fits close to the body";
+  static String get fitRegularHelp => "Standard comfortable fit";
+  static String get fitRelaxedHelp => "Looser fit";
+  static String get howDoYouLikeFit => "How do you like your clothes to fit?";
+  static String get fitHelp => "This adjusts our size recommendations.";
+  static String get chooseLanguage => "Choose language";
+  static String get languageHelp => "Select your preferred language.";
+  static String get english => "English";
+  static String get nepali => "नेपाली";
+  static String get whatDoYouWear => "What styles do you wear?";
+  static String get stylesHelp => "Select your favorite style tags.";
+  static String get logInAgain => "Please log in again.";
+  static String get wrongCurrentPassword => "Current password is incorrect.";
+  static String pageOf(int page, int total) => "Page $page of $total";
+  static String resendIn(int seconds) => "Resend in ${seconds}s";
+  static String get markVerifiedDemo => "Verify email (Demo)";
+  static String get notifications => "Notifications";
+  static String unreadCount(int n) => "$n unread";
+  static String get unread => "Unread";
+  static String get noNotifications => "No notifications";
+  static String priceDropTitle(String item) => "Price drop on $item";
+  static String get priceDropBody => "Item price dropped";
+  static String backInStockTitle(String item) => "$item back in stock";
+  static String get backInStockBody => "Item available";
+  static String get newArrivalTitle => "New arrivals";
+  static String get newArrivalBody => "Check out new items";
+  static String minutesAgo(int n) => "${n}m ago";
+  static String hoursAgo(int n) => "${n}h ago";
+  static String daysAgo(int n) => "${n}d ago";
+  static String get preferences => "Preferences";
+  static String get account => "Account";
+  static String bornOn(String date) => "Born on $date";
+  static String get dateNotSet => "Date not set";
+  static String get sprintNote => "Sprint feature";
 }
