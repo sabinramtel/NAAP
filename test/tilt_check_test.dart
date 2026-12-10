@@ -1,22 +1,17 @@
 import 'dart:math' as math;
 
-/// Is the phone held upright? (US-032)
-///
-/// Held upright in portrait, gravity pulls straight down the phone's long
-/// side (the y axis). The tilt is the angle between that side and gravity,
-/// from the accelerometer reading x, y, z in m/s². Leaning left, right,
-/// forward or back all count.
-class TiltCheck {
-  TiltCheck._();
+import 'package:flutter_test/flutter_test.dart';
+import 'package:naap/utils/tilt_check.dart';
 
-  static const double maxDegrees = 10;
+void main() {
+  test('upright phone is 0 degrees', () => expect(TiltCheck.tiltDegrees(0, 9.81, 0), closeTo(0, 0.01)));
 
-  static double tiltDegrees(double x, double y, double z) {
-    final g = math.sqrt(x * x + y * y + z * z);
-    if (g == 0) return 90;
-    final cos = (y.abs() / g).clamp(0.0, 1.0);
-    return math.acos(cos) * 180 / math.pi;
-  }
+  test('8 degrees passes, 12 degrees fails', () {
+    double tilted(double deg) => TiltCheck.tiltDegrees(9.81 * math.sin(deg * math.pi / 180), 9.81 * math.cos(deg * math.pi / 180), 0);
+    expect(tilted(8), closeTo(8, 0.01));
+    expect(TiltCheck.isUpright(9.81 * math.sin(8 * math.pi / 180), 9.81 * math.cos(8 * math.pi / 180), 0), isTrue);
+    expect(TiltCheck.isUpright(9.81 * math.sin(12 * math.pi / 180), 9.81 * math.cos(12 * math.pi / 180), 0), isFalse);
+  });
 
-  static bool isUpright(double x, double y, double z) => tiltDegrees(x, y, z) <= maxDegrees;
+  test('phone lying flat is not upright', () => expect(TiltCheck.isUpright(0, 0, 9.81), isFalse));
 }
