@@ -1,3 +1,46 @@
+import 'dart:typed_data';
+
+enum BodyPoint { nose, leftShoulder, rightShoulder, leftHip, rightHip, leftAnkle, rightAnkle }
+
+class LandmarkPoint {
+  final double x;
+  final double y;
+  final double confidence;
+  const LandmarkPoint(this.x, this.y, [this.confidence = 1.0]);
+}
+
+class BodyLandmarks {
+  final Map<BodyPoint, LandmarkPoint> pointsMap;
+  final int width;
+  final int height;
+  const BodyLandmarks(this.pointsMap, {this.width = 1000, this.height = 2000});
+  List<LandmarkPoint> get points => pointsMap.values.toList();
+}
+
+class LumaFrame {
+  final Uint8List bytes;
+  final int width;
+  final int height;
+  final int rowStride;
+  final int pixelStride;
+  final int offset;
+
+  const LumaFrame({
+    required this.bytes,
+    required this.width,
+    required this.height,
+    required this.rowStride,
+    required this.pixelStride,
+    required this.offset,
+  });
+
+  int at(int x, int y) {
+    final index = y * rowStride + x * pixelStride + offset;
+    if (index >= 0 && index < bytes.length) return bytes[index];
+    return 0;
+  }
+}
+
 /// Body measurements in centimetres (US-017).
 ///
 /// The camera scan arrives in a later sprint. Until then [Measurements.sample]

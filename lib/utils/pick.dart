@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../constants/app_strings.dart';
 import '../models/measurements.dart';
 import '../models/product.dart';
@@ -63,14 +65,80 @@ class SizeRecommender {
   }
 }
 
+class ScanFlow {
+  static void start(BuildContext context, [String? email]) {}
+  static void openCamera(BuildContext context) {}
+}
+
+class PoseService {
+  static final PoseService instance = PoseService._();
+  PoseService._();
+  Future<BodyLandmarks?> fromPhoto(String path) async => null;
+}
+
+class MeasurementEstimator {
+  static Measurements estimate({BodyLandmarks? front, BodyLandmarks? side, int heightCm = 170}) {
+    return Measurements.sample(heightCm);
+  }
+}
+
+enum FramingHint { none, noBody, stepBack, moveCloser, moveIntoOutline, standInView, stepBackFeet, checkInOutline }
+enum FramingCheck { ok, warning, error }
+enum ScanView { front, side }
+
+class FramingResult {
+  final FramingCheck check;
+  final FramingHint hint;
+  final bool inside;
+  const FramingResult(this.check, this.hint, {this.inside = false});
+
+  static FramingResult evaluate(BodyLandmarks? landmarks, ScanView view) {
+    if (landmarks == null) {
+      return const FramingResult(FramingCheck.error, FramingHint.noBody);
+    }
+    final nose = landmarks.pointsMap[BodyPoint.nose];
+    final leftAnkle = landmarks.pointsMap[BodyPoint.leftAnkle];
+    if (leftAnkle == null) {
+      return const FramingResult(FramingCheck.warning, FramingHint.stepBack);
+    }
+    if (nose != null && nose.y > 600) {
+      return const FramingResult(FramingCheck.warning, FramingHint.moveCloser);
+    }
+    if (nose != null && nose.x < 200) {
+      return const FramingResult(FramingCheck.warning, FramingHint.moveIntoOutline);
+    }
+    if (leftAnkle.y > 1950) {
+      return const FramingResult(FramingCheck.warning, FramingHint.stepBack);
+    }
+    return const FramingResult(FramingCheck.ok, FramingHint.none, inside: true);
+  }
+
+  static const double left = 0.1;
+  static const double top = 0.1;
+  static const double right = 0.9;
+  static const double bottom = 0.9;
+}
+
+class ScanCameraScreen extends StatelessWidget {
+  final bool isFront;
+  final int? heightCm;
+  const ScanCameraScreen({super.key, this.isFront = true, this.heightCm});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(isFront ? 'Front Camera' : 'Side Camera')),
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Capture Photo'),
+        ),
+      ),
+    );
+  }
+}
+
 /// US-020: chooses the "Picked for you" row.
-///
-/// Each product gets a score: how many of its style tags the user picked
-/// (Set lookups, O(1) each). Products are sorted by score, then popularity.
-/// Sorting n products is O(n log n); n is small (the catalogue page).
-///
-/// With no styles chosen everything scores 0, so the row becomes the most
-/// popular items (US-014: "Home shows popular items").
 class Picks {
   Picks._();
 
@@ -90,7 +158,6 @@ class Picks {
       final byScore = b.score.compareTo(a.score);
       return byScore != 0 ? byScore : b.product.popularity.compareTo(a.product.popularity);
     });
-    // Matching items come first; others fill the row up to at least [minimum].
     final count = limit < minimum ? minimum : limit;
     return [for (final e in scored.take(count)) e.product];
   }

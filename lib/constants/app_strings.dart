@@ -157,4 +157,37 @@ class AppStrings {
   static String get scanPhotoBlurry =>
       'This photo looks blurry. Tap Retake to take a clearer shot.';
   static String get enterManually => 'Enter measurements by hand';
+
+  static String get bodyScan => "Body Scan";
+  static String get scanIntroBody => "Get your precise measurements with a quick camera scan.";
+  static String get useSampleMeasurements => "Use sample measurements";
+  static String get scanTooSlow => "Scan took too long. Please try again.";
+  static String get scanNoBody => "No body detected in frame. Please stand in view.";
+  static String get yourMeasurements => "Your measurements";
+  static String get demoData => "Demo Data";
+  static String get scanDemoNote => "Sample measurements used.";
+  static String get scanEstimateNote => "Estimated from scan.";
+  static String get done => "Done";
+  static String get scanHistory => "Scan history";
+  static String get tipWearTitle => "Wear fitted clothing";
+  static String get tipWearBody => "Wear form-fitting clothes for accurate results.";
+  static String get tipLightTitle => "Good lighting";
+  static String get tipLightBody => "Stand in a well-lit room facing the light.";
+  static String get tipDistanceTitle => "Phone distance";
+  static String get tipDistanceBody => "Prop your phone up at waist height about 2 meters away.";
+  static String get scanTipsTitle => "Scan Tips";
+  static String get skipTips => "Skip tips";
+  static String get openCamera => "Open camera";
+  static String get standInView => "Stand in view";
+  static String get stepBackFeet => "Step back a bit";
+  static String get moveCloser => "Move closer";
+  static String get moveIntoOutline => "Move into outline";
+  static String get checkInOutline => "Check in outline";
+  static String get tryAgain => "Try again";
+  static String get stepLandmarks => "Detecting body landmarks...";
+  static String get stepMeasuring => "Calculating measurements...";
+  static String get stepAvatar => "Building your avatar...";
+  static String get processingTitle => "Processing scan";
+  static String get scanFailed => "Scan processing failed";
+  static String get retakePhotos => "Retake photos";
 }
