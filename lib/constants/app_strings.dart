@@ -316,4 +316,77 @@ class AppStrings {
   static String get dateNotSet => _t("Date of birth not set", "जन्म मिति राखिएको छैन");
   static String get sprintNote => _t("Explore, Try-On and Saved arrive in later sprints.",
       "खोज्नुहोस्, लगाएर हेर्नुहोस् र सेभ गरिएका पछिको स्प्रिन्टमा आउँछन्।");
+
+  // Body scan (Sprint 3, US-028 to US-035)
+  static String get scanIntroBody => _t(
+      "Take a front photo and a side photo. NAAP works out your measurements on your phone in under a minute.",
+      "अगाडिबाट र छेउबाट एउटा-एउटा फोटो खिच्नुहोस्। नापले एक मिनेटभित्र तपाईंको फोनमै नाप निकाल्छ।");
+  static String get scanTipsTitle => _t("Before you start", "सुरु गर्नुअघि");
+  static String get tipWearTitle => _t("Wear fitted clothes", "शरीरमा मिल्ने लुगा लगाउनुहोस्");
+  static String get tipWearBody => _t("Tight tops and leggings or shorts work best. Tie long hair up.",
+      "टाइट माथिल्लो लुगा र लेगिङ्स वा सर्ट राम्रो हुन्छ। लामो कपाल बाँध्नुहोस्।");
+  static String get tipLightTitle => _t("Use bright, even light", "उज्यालो, बराबर प्रकाश राख्नुहोस्");
+  static String get tipLightBody => _t("Face a window or a ceiling light. Avoid a bright window behind you.",
+      "झ्याल वा बत्तीतिर फर्कनुहोस्। पछाडि चम्किलो झ्याल नपरोस्।");
+  static String get tipDistanceTitle => _t("Stand 2 to 3 metres away", "२ देखि ३ मिटर टाढा उभिनुहोस्");
+  static String get tipDistanceBody => _t("Prop your phone upright at waist height so your whole body fits.",
+      "फोन कम्मरको उचाइमा ठाडो राख्नुहोस्, पूरै शरीर देखियोस्।");
+  static String get openCamera => _t("Open camera", "क्यामेरा खोल्नुहोस्");
+  static String get skipTips => _t("Skip tips", "सुझाव छोड्नुहोस्");
+
+  // Camera permission (US-034)
+  static String get cameraWhyTitle => _t("NAAP needs your camera", "नापलाई क्यामेरा चाहिन्छ");
+  static String get cameraWhyBody => _t(
+      "The camera takes two photos of you so NAAP can work out your measurements. Your phone will ask you to allow it next.",
+      "नापले तपाईंको नाप निकाल्न क्यामेराले दुई फोटो खिच्छ। अब फोनले अनुमति माग्नेछ।");
+  static String get cameraWhyPrivacy => _t("Photos are measured on your phone and deleted afterwards.",
+      "फोटोहरू फोनमै नापिन्छन् र त्यसपछि मेटिन्छन्।");
+  static String get cameraOffTitle => _t("Camera access is off", "क्यामेरा अनुमति बन्द छ");
+  static String get cameraOffBody => _t(
+      "To scan, open Settings, tap Permissions, then Camera, and choose Allow.",
+      "स्क्यान गर्न सेटिङमा जानुहोस्, अनुमतिहरू थिच्नुहोस्, क्यामेरा छानेर अनुमति दिनुहोस्।");
+  static String get openSettings => _t("Open settings", "सेटिङ खोल्नुहोस्");
+  static String get manualTitle => _t("Enter your measurements", "आफ्नो नाप राख्नुहोस्");
+  static String get manualSaved => _t("Measurements saved", "नाप सेभ भयो");
+  static String get checkValue => _t("Check this value", "यो मान जाँच्नुहोस्");
+
+  // Camera screen (US-028, US-030, US-031, US-032)
+  static String get frontPhoto => _t("Front photo", "अगाडिको फोटो");
+  static String get sidePhoto => _t("Side photo", "छेउको फोटो");
+  static String get frontPhotoHint => _t("Face the camera with your arms a little away from your body.",
+      "हात शरीरबाट अलिकति टाढा राखेर क्यामेरातिर फर्कनुहोस्।");
+  static String get sidePhotoHint => _t("Turn to your right and stand straight.", "दायाँतिर फर्केर सिधा उभिनुहोस्।");
+  static String get stepBackFeet => _t("Step back so your feet are in the frame", "खुट्टा फ्रेममा आउने गरी पछाडि सर्नुहोस्");
+  static String get moveCloser => _t("Come a little closer", "अलिकति नजिक आउनुहोस्");
+  static String get moveIntoOutline => _t("Move into the outline", "रेखाभित्र आउनुहोस्");
+  static String get standInView => _t("Stand where the camera can see you", "क्यामेराले देख्ने ठाउँमा उभिनुहोस्");
+  static String get findMoreLight => _t("Find more light", "अझ उज्यालो ठाउँ खोज्नुहोस्");
+  static String get holdUpright => _t("Hold your phone upright", "फोन ठाडो राख्नुहोस्");
+  static String get checkLight => _t("Enough light", "पर्याप्त उज्यालो");
+  static String get checkUpright => _t("Phone upright", "फोन ठाडो");
+  static String get checkInOutline => _t("Whole body in the outline", "पूरै शरीर रेखाभित्र");
+  static String get holdStill => _t("Hold still", "नहल्लिनुहोस्");
+  static String get takePhoto => _t("Take photo", "फोटो खिच्नुहोस्");
+  static String get closeScan => _t("Close scan", "स्क्यान बन्द गर्नुहोस्");
+
+  // Processing and results (US-028, US-035)
+  static String get processingTitle => _t("Working out your measurements", "तपाईंको नाप निकाल्दै");
+  static String get stepLandmarks => _t("Finding body landmarks", "शरीरका बिन्दु खोज्दै");
+  static String get stepMeasuring => _t("Measuring", "नाप्दै");
+  static String get stepAvatar => _t("Building the avatar", "अवतार बनाउँदै");
+  static String get scanFailed => _t("We couldn't finish your scan", "स्क्यान पूरा गर्न सकिएन");
+  static String get scanNoBody => _t("We couldn't find your whole body in the photos. Retake them with your feet in the frame.",
+      "फोटोमा पूरै शरीर भेटिएन। खुट्टा फ्रेममा राखेर फेरि खिच्नुहोस्।");
+  static String get scanTooSlow => _t("This took longer than a minute. Please try again.",
+      "एक मिनेटभन्दा बढी लाग्यो। फेरि प्रयास गर्नुहोस्।");
+  static String get tryAgain => _t("Try again", "फेरि प्रयास गर्नुहोस्");
+  static String get retakePhotos => _t("Retake photos", "फोटो फेरि खिच्नुहोस्");
+  static String get yourMeasurements => _t("Your measurements", "तपाईंको नाप");
+  static String get demoData => _t("Demo data", "डेमो डाटा");
+  static String get scanEstimateNote => _t("These are estimates from your photos. You can correct them by hand.",
+      "यी तपाईंको फोटोबाट निकालिएको अनुमान हुन्। हातैले सच्याउन सक्नुहुन्छ।");
+  static String get scanDemoNote => _t("Your body wasn't measured from the photos, so these values come from your height.",
+      "फोटोबाट नाप निकालिएन, त्यसैले यी मान तपाईंको उचाइबाट हुन्।");
+  static String get done => _t("Done", "सकियो");
+  static String get scanHistory => _t("Scan history", "स्क्यान इतिहास");
 }
