@@ -48,9 +48,18 @@ class AppStrings {
   static String get passwordRule =>
       _t("Use 8 or more characters with at least one number.", "कम्तीमा एउटा अंकसहित ८ वा बढी अक्षर राख्नुहोस्।");
   static String get continueWithGoogle => _t("Continue with Google", "Google बाट जारी राख्नुहोस्");
-  static String get googleNeedsFirebase => _t(
-      "Google sign-in will work once the team connects Firebase. Use email for now.",
-      "Firebase जोडेपछि Google लग इन चल्नेछ। अहिलेलाई इमेल प्रयोग गर्नुहोस्।");
+  static String get googleCancelled => _t("Google sign-in was cancelled.", "Google लग इन रद्द भयो।");
+  static String get googleFailed =>
+      _t("Couldn't sign in with Google. Try again or use email.", "Google बाट लग इन भएन। फेरि प्रयास गर्नुहोस् वा इमेल प्रयोग गर्नुहोस्।");
+  static String get googleNoPassword => _t("You signed in with Google, so there's no NAAP password to change.",
+      "तपाईं Google बाट लग इन हुनुभएको छ, त्यसैले फेर्ने नाप पासवर्ड छैन।");
+  static String get weakPassword =>
+      _t("That password is too easy to guess. Try a longer one.", "यो पासवर्ड सजिलै अनुमान हुन्छ। अझ लामो राख्नुहोस्।");
+  static String get needInternet =>
+      _t("You need an internet connection for this.", "यसका लागि इन्टरनेट चाहिन्छ।");
+  static String get accountDisabled =>
+      _t("This account has been turned off. Contact the NAAP team.", "यो खाता बन्द गरिएको छ। नाप टोलीलाई सम्पर्क गर्नुहोस्।");
+  static String get somethingWentWrong => _t("Something went wrong. Please try again.", "केही गडबड भयो। फेरि प्रयास गर्नुहोस्।");
   static String get haveAccount => _t("I already have an account", "मेरो खाता पहिले नै छ");
   static String get noAccount => _t("Create a new account", "नयाँ खाता बनाउनुहोस्");
   static String get emailTaken => _t("This email already has an account.", "यो इमेलमा पहिले नै खाता छ।");
@@ -64,10 +73,9 @@ class AppStrings {
   static String get resetIntro =>
       _t("Enter your email and we'll send you a link.", "इमेल लेख्नुहोस्, हामी लिंक पठाउँछौं।");
   static String get sendLink => _t("Send link", "लिंक पठाउनुहोस्");
-  static String get openResetLinkDemo => _t("Open reset link (demo)", "रिसेट लिंक खोल्नुहोस् (डेमो)");
   static String get resetSentMessage => _t(
-      "If an account exists for this email, we've sent a link to reset the password. The link works for 30 minutes.",
-      "यो इमेलमा खाता भए पासवर्ड रिसेट गर्ने लिंक पठाइएको छ। लिंक ३० मिनेटसम्म चल्छ।");
+      "If an account exists for this email, we've sent a link to reset the password. The link works once, for one hour. Check your spam folder too.",
+      "यो इमेलमा खाता भए पासवर्ड रिसेट गर्ने लिंक पठाइएको छ। लिंक एक घण्टाभित्र एक पटक मात्र चल्छ। स्पाम फोल्डर पनि हेर्नुहोस्।");
   static String get resetExpired =>
       _t("This reset link has expired. Ask for a new one.", "यो रिसेट लिंकको समय सकियो। नयाँ लिंक माग्नुहोस्।");
   static String get chooseNewPassword => _t("Choose a new password", "नयाँ पासवर्ड छान्नुहोस्");
@@ -91,7 +99,9 @@ class AppStrings {
   static String get verifyBanner => _t("Check your inbox to verify your email.", "इमेल पुष्टि गर्न इनबक्स हेर्नुहोस्।");
   static String get resendEmail => _t("Resend email", "इमेल फेरि पठाउनुहोस्");
   static String resendIn(int seconds) => _t("Resend in ${seconds}s", "$seconds सेकेन्डपछि फेरि पठाउनुहोस्");
-  static String get markVerifiedDemo => _t("Mark verified (demo)", "पुष्टि भयो भनौं (डेमो)");
+  static String get iveVerified => _t("I've verified", "पुष्टि गरें");
+  static String get notVerifiedYet => _t("Not verified yet. Tap the link in the email first, then try again.",
+      "अझै पुष्टि भएको छैन। पहिले इमेलको लिंक थिच्नुहोस्, अनि फेरि प्रयास गर्नुहोस्।");
   static String get verificationSent => _t("Verification email sent", "पुष्टि गर्ने इमेल पठाइयो");
   static String get emailVerified => _t("Email verified", "इमेल पुष्टि भयो");
 
