@@ -162,3 +162,20 @@ class Picks {
     return [for (final e in scored.take(count)) e.product];
   }
 }
+
+class CameraPermissionScreen extends StatelessWidget {
+  const CameraPermissionScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Camera Permission')),
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Allow Camera'),
+        ),
+      ),
+    );
+  }
+}
