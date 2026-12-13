@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:naap/models/measurements.dart';
 import 'package:naap/utils/light_check.dart';
+import 'package:naap/utils/luma_frame.dart';
 
 LumaFrame flat(int value, {int pixelStride = 1, int offset = 0}) {
   const w = 64, h = 64;

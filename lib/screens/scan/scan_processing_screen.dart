@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
+import '../../models/body_landmarks.dart';
 import '../../models/measurements.dart';
-import '../../services/profile_store.dart';
+import '../../services/pose_service.dart';
 import '../../services/scan_history_store.dart';
-import '../../utils/pick.dart';
+import '../../utils/measurement_estimator.dart';
 import '../../widgets/primary_button.dart';
+import 'scan_camera_screen.dart';
 import 'scan_result_screen.dart';
 
 enum ScanStep { landmarks, measuring, avatar }
@@ -87,7 +89,6 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
     final m = MeasurementEstimator.estimate(front: front, side: side, heightCm: widget.heightCm);
     _finish(ScanStep.measuring, ScanStep.avatar);
 
-    // 3. Save as current and in history (US-036).
     await ScanHistoryStore.instance.save(AuthService.instance.currentUser?.email ?? '', m);
     await Future.delayed(const Duration(milliseconds: 400));
     _finish(ScanStep.avatar, ScanStep.avatar);

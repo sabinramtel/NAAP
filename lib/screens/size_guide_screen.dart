@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../data/brands.dart';
+import '../services/auth_service.dart';
 import '../services/profile_store.dart';
 
 /// US-015 (and the Size guide shortcut, US-019): brand size notes with the

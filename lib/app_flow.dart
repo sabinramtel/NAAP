@@ -9,6 +9,8 @@ import 'screens/setup/brand_screen.dart';
 import 'screens/setup/fit_screen.dart';
 import 'screens/setup/language_screen.dart';
 import 'screens/setup/style_screen.dart';
+import 'services/auth_service.dart';
+import 'services/language_controller.dart';
 import 'services/profile_store.dart';
 
 /// The setup steps in order. Sprint 1 had profile and height;

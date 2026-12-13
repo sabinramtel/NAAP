@@ -4,12 +4,13 @@ import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../data/brands.dart';
 import '../models/product.dart';
+import '../services/auth_service.dart';
 import '../services/home_repository.dart';
 import '../services/measurement_store.dart';
 import '../services/profile_store.dart';
 import '../utils/pick.dart';
 import '../widgets/product_image.dart';
-import 'measurements_screen.dart';
+import 'body_scan_intro_screen.dart';
 
 /// US-020: the product page opened from "Picked for you" or a notification.
 /// It shows the size we recommend, and updates when the fit preference or

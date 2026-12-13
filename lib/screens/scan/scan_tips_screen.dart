@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
-import '../../utils/pick.dart';
+import '../../services/scan_flow.dart';
 import '../../widgets/primary_button.dart';
 
 /// US-029: tips before the camera opens: what to wear, what light to use and

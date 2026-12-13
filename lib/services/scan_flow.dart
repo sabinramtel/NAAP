@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../screens/scan/camera_permission_screen.dart';
+import '../screens/scan/scan_camera_screen.dart';
 import '../screens/scan/scan_tips_screen.dart';
 import '../screens/scan/device_unsupported_screen.dart';
 import '../utils/device_checker.dart';
-import '../utils/pick.dart';
-import 'family_store.dart';
+import 'auth_service.dart';
 import 'profile_store.dart';
 import 'scan_history_store.dart';
 
@@ -48,10 +49,7 @@ class ScanFlow {
   }
 
   /// Height from the profile, used as the scan's scale (US-012).
-  /// US-043: when scanning a family member, their own height is used instead.
   static Future<int> heightOfCurrentUser() async {
-    final member = await FamilyStore.instance.active(_email);
-    if (member?.heightCm != null) return member!.heightCm!;
     return (await ProfileStore.instance.load(_email))?.heightCm ?? 165;
   }
 }

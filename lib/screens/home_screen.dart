@@ -6,11 +6,13 @@ import '../services/connectivity_check.dart';
 import '../services/home_repository.dart';
 import '../services/measurement_store.dart';
 import '../services/profile_store.dart';
+import '../utils/pick.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/product_card.dart';
 import '../widgets/size_profile_card.dart';
 import '../widgets/skeleton_box.dart';
 import '../widgets/start_scan_card.dart';
+import 'body_scan_intro_screen.dart';
 import 'measurements_screen.dart';
 import 'product_screen.dart';
 
@@ -65,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (m == null) return StartScanCard(onStart: _openScan);
     return SizeProfileCard(
       data: d,
+      garment: Garment.top,
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => MeasurementsScreen(measurements: m))),
     );
