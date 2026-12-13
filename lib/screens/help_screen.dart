@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../data/help_questions.dart';
+import '../repo/team_repo.dart';
 import '../widgets/primary_button.dart';
 
 /// US-023: common questions with search, and a feedback form.
@@ -16,8 +16,6 @@ class HelpScreen extends StatefulWidget {
 }
 
 class _HelpScreenState extends State<HelpScreen> {
-  static const String _feedbackKey = 'naap_feedback';
-
   final searchController = TextEditingController();
   final feedbackController = TextEditingController();
   List<HelpQuestion> shown = HelpQuestions.all;
@@ -27,10 +25,8 @@ class _HelpScreenState extends State<HelpScreen> {
     final text = feedbackController.text.trim();
     if (text.isEmpty) return;
     setState(() => sending = true);
-    // Local mode keeps feedback on the phone. With Firebase it goes to the team.
-    final prefs = await SharedPreferences.getInstance();
-    final list = prefs.getStringList(_feedbackKey) ?? <String>[];
-    await prefs.setStringList(_feedbackKey, [...list, '${DateTime.now().toIso8601String()} $text']);
+    // Goes to the team's feedback list in Firestore.
+    TeamRepo.instance.sendFeedback(text);
     if (!mounted) return;
     feedbackController.clear();
     setState(() => sending = false);
