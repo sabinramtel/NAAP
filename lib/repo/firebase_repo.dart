@@ -43,7 +43,7 @@ class FirebaseRepo {
   /// Starts a write and returns at once. Firestore applies it to the phone's
   /// copy straight away, so the next read already sees it.
   static void write(Future<void> pending, String what) {
-    pending.catchError((Object e) {
+    pending.then<void>((_) {}, onError: (Object e) {
       debugPrint('Firestore write failed ($what): $e');
     });
   }
@@ -122,10 +122,11 @@ class FirebaseRepo {
   /// the phone's copy, which the next read picks up.
   static void _refreshOnce(String key, Future<Object?> Function() fetch) {
     if (!_refreshed.add(key)) return; // add returns false when it was already there
-    fetch().catchError((Object e) {
+    // then(onError:) rather than catchError: the real future holds a snapshot,
+    // and catchError's handler would have to return one too.
+    fetch().then<void>((_) {}, onError: (Object e) {
       _refreshed.remove(key); // try again next time
       debugPrint('Firestore refresh failed ($key): $e');
-      return null;
     });
   }
 
