@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_flow.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
 import '../../data/brands.dart';
+import '../../repo/team_repo.dart';
 import '../../services/profile_store.dart';
 
 /// US-015: choose the brands you buy, with search as you type,
@@ -19,8 +19,6 @@ class BrandScreen extends StatefulWidget {
 }
 
 class _BrandScreenState extends State<BrandScreen> {
-  static const String _requestsKey = 'naap_brand_requests';
-
   final searchController = TextEditingController();
   final Set<String> picked = {};
   List<Brand> shown = Brands.all;
@@ -62,10 +60,8 @@ class _BrandScreenState extends State<BrandScreen> {
     );
     nameController.dispose();
     if (name == null || name.isEmpty) return;
-    // Local mode keeps requests on the phone. With Firebase they go to the team.
-    final prefs = await SharedPreferences.getInstance();
-    final list = prefs.getStringList(_requestsKey) ?? <String>[];
-    await prefs.setStringList(_requestsKey, [...list, name]);
+    // Goes to the team's brandRequests list in Firestore.
+    TeamRepo.instance.requestBrand(name);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.brandRequested(name))));
   }
