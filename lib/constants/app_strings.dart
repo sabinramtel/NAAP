@@ -128,6 +128,12 @@ class AppStrings {
   static String get dateOfBirth => _t("Date of birth", "जन्म मिति");
   static String get pickDateOfBirth => _t("Pick your date of birth.", "जन्म मिति छान्नुहोस्।");
   static String get tapToChoose => _t("Tap to choose", "छान्न थिच्नुहोस्");
+  static const String dateHint = "DD/MM/YYYY";
+  static String get invalidDate =>
+      _t("That date doesn't exist. Type it as DD/MM/YYYY.", "यो मिति मिलेन। दिन/महिना/वर्ष (DD/MM/YYYY) मा लेख्नुहोस्।");
+  static String get futureDate =>
+      _t("Your date of birth can't be in the future.", "जन्म मिति भविष्यको हुन सक्दैन।");
+  static String get openCalendar => _t("Open calendar", "क्यालेन्डर खोल्नुहोस्");
   static String get addPhoto => _t("Add photo (optional)", "फोटो थप्नुहोस् (चाहेमा)");
   static String get photoError =>
       _t("Could not open your photos. You can add one later.", "फोटो खोल्न सकिएन। पछि थप्न सक्नुहुन्छ।");
