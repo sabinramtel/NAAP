@@ -12,7 +12,10 @@ import 'onboarding_screen.dart';
 /// US-010: animated logo while the app starts (under 3 seconds), then
 /// US-005: goes straight to the account if a session is still valid.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, required this.firebaseReady});
+
+  /// Started in main(); the logo shows while it finishes.
+  final Future<void> firebaseReady;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -20,7 +23,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController controller =
-  AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
   bool started = false;
 
   @override
@@ -40,8 +43,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   /// Loads the session while the logo plays, so the wait is never longer than the animation.
   Future<void> _openNextScreen(bool reduceMotion) async {
-    final minimumShow = Future.delayed(Duration(milliseconds: reduceMotion ? 500 : 2300));
+    final minimumShow = Future.delayed(Duration(milliseconds: reduceMotion ? 300 : 1400));
     Widget next;
+    await widget.firebaseReady;
     final user = await AuthService.instance.restoreSession();
     if (user != null) {
       next = await AppFlow.screenAfterLogin(user);

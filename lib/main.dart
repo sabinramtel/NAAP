@@ -10,14 +10,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Connects to the NAAP Firebase project (naap-48a5d). The settings were
   // made by `flutterfire configure`; Android only for now.
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Not awaited here: the splash shows at once and waits for it itself.
+  final firebaseReady = Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // US-016: open in the language chosen last time.
   await LanguageController.instance.load();
-  runApp(const NaapApp());
+  runApp(NaapApp(firebaseReady: firebaseReady));
 }
 
 class NaapApp extends StatelessWidget {
-  const NaapApp({super.key});
+  const NaapApp({super.key, required this.firebaseReady});
+
+  /// Finishes when Firebase is connected; the splash waits for it before any sign-in check.
+  final Future<void> firebaseReady;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class NaapApp extends StatelessWidget {
         ),
         snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
       ),
-      home: const SplashScreen(),
+      home: SplashScreen(firebaseReady: firebaseReady),
     );
   }
 }

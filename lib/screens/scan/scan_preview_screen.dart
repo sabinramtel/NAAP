@@ -87,6 +87,8 @@ class _ScanPreviewScreenState extends State<ScanPreviewScreen> {
             Image.file(
               widget.photoFile,
               fit: BoxFit.contain,
+              // Decode at screen width, not the full camera photo: much less memory.
+              cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(),
             ),
 
             // ── Top bar: step label ──

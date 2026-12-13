@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
   # Saves small settings: onboarding seen, user records, profile, login attempts.
   shared_preferences: ^2.3.2
   # Keeps the login session token in encrypted phone storage (US-005).
