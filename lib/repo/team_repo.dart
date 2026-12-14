@@ -2,7 +2,6 @@ class TeamRepo {
   TeamRepo._();
   static final TeamRepo instance = TeamRepo._();
 
-  void sendFeedback(String text) {}
-
-  void requestBrand(String brand) {}
+  Future<void> sendFeedback([dynamic a, dynamic b, dynamic c]) async {}
+  Future<void> requestBrand([dynamic a, dynamic b, dynamic c]) async {}
 }

@@ -5,7 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/app_strings.dart';
-import '../models/user_profile.dart';
+import '../models/naap_user.dart';
 import '../utils/login_guard.dart';
 import 'session_store.dart';
 
@@ -222,6 +222,8 @@ class AuthService {
   Future<void> sendVerificationEmail() async {
     // Firebase mode: currentUser.sendEmailVerification(). Local mode has nothing to send.
   }
+
+  Future<bool> checkEmailVerified() async => currentUser?.emailVerified ?? false;
 
   /// Local-mode stand-in for tapping the link in the email.
   Future<void> markEmailVerifiedDemo() async {

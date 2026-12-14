@@ -49,7 +49,6 @@ class ScanFlow {
   }
 
   /// Height from the profile, used as the scan's scale (US-012).
-  static Future<int> heightOfCurrentUser() async {
-    return (await ProfileStore.instance.load(_email))?.heightCm ?? 165;
-  }
+  static Future<int> heightOfCurrentUser() async =>
+      (await ProfileStore.instance.load(_email))?.heightCm ?? 165;
 }

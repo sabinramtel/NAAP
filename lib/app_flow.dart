@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'constants/app_strings.dart';
+import 'models/naap_user.dart';
 import 'models/user_profile.dart';
 import 'screens/height_screen.dart';
 import 'screens/home_screen.dart';

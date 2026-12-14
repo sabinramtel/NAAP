@@ -1,7 +1,8 @@
 export '../services/auth_service.dart';
 export '../services/language_controller.dart';
+export '../models/user_profile.dart';
+export '../models/measurements.dart';
 
-import '../models/user_profile.dart';
 import '../services/language_controller.dart';
 
 class AppStrings {
@@ -327,8 +328,6 @@ class AppStrings {
   static String get footStep3 => _t("Step 3", "चरण ३");
   static String get footHowTitle => _t("Shoe size from A4 paper", "A4 कागजबाट जुत्ताको साइज");
   static String get chooseFromGallery => _t("Choose from gallery", "ग्यालेरीबाट छान्नुहोस्");
-  static String tapCorners(int n) => _t("Tap corner $n of 4", "कुना $n थिच्नुहोस्");
-  static String get tryAgain => _t("Try again", "फेरि प्रयास गर्नुहोस्");
   static String get undoTap => _t("Undo", "पछाडि फर्कनुहोस्");
   static String get retakePhoto => _t("Retake photo", "फोटो फेरि खिच्नुहोस्");
   static String get usMen => _t("US men", "US पुरुष");
@@ -340,4 +339,12 @@ class AppStrings {
   static String changeSinceFirst(String s) => _t("Change since first scan: $s", "पहिलो स्क्यानदेखि परिवर्तन: $s");
   static String get tapAPoint => _t("Tap a point to see details", "विवरण हेर्न बिन्दु थिच्नुहोस्");
   static String get needSecondScan => _t("Need second scan", "दोस्रो स्क्यान आवश्यक छ");
+  static String get notVerifiedYet => _t("Not verified yet", "अहिलेसम्म प्रमाणित गरिएको छैन");
+  static String get iveVerified => _t("I've verified", "प्रमाणित गरें");
+  static String get invalidDate => _t("Invalid date", "अमान्य मिति");
+  static String get futureDate => _t("Date cannot be in the future", "भविष्यको मिति राख्न पाइँदैन");
+  static String get dateHint => _t("YYYY-MM-DD", "YYYY-MM-DD");
+  static String get openCalendar => _t("Open calendar", "पात्रो खोल्नुहोस्");
+  static String tapCorners(int n) => _t("Tap corner $n of 4", "कुना $n थिच्नुहोस्");
+  static String get tryAgain => _t("Try again", "फेरि प्रयास गर्नुहोस्");
 }
