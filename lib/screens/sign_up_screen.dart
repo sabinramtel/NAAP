@@ -4,10 +4,11 @@ import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
 import '../constants/app_strings.dart';
-import '../services/profile_store.dart';
+import '../services/auth_service.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/social_button.dart';
 import 'login_screen.dart';
 
 /// US-001 (email sign-up) and US-002 (Google button).
@@ -152,22 +153,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class SocialButton extends StatelessWidget {
-  final String label;
-  final String image;
-  final VoidCallback onPressed;
-  const SocialButton({super.key, required this.label, required this.image, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Image.asset(image, width: 20, height: 20),
-      label: Text(label),
     );
   }
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/user_profile.dart';
+import '../models/family_member.dart';
 import '../repo/family_repo.dart';
 import 'measurement_store.dart';
 import 'scan_history_store.dart';

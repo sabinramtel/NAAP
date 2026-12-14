@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../screens/login_screen.dart';
-import '../services/profile_store.dart';
+import '../services/auth_service.dart';
 import 'primary_button.dart';
 
 /// US-006: asks before logging out. After logging out, every earlier screen is

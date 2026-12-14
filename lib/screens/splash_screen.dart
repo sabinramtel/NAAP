@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../services/auth_service.dart';
 import '../services/profile_store.dart';
+import '../widgets/naap_logo.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 
@@ -118,24 +120,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             );
           },
         ),
-      ),
-    );
-  }
-}
-
-class NaapLogo extends StatelessWidget {
-  final double size;
-  final double progress;
-  const NaapLogo({super.key, this.size = 96, this.progress = 1});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(color: AppColors.blue, shape: BoxShape.circle),
-      child: Center(
-        child: Text('N', style: TextStyle(color: Colors.white, fontSize: size * 0.5, fontWeight: FontWeight.bold)),
       ),
     );
   }

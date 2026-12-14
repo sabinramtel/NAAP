@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../services/auth_service.dart';
 import '../services/connectivity_check.dart';
 import '../services/home_repository.dart';
 import '../services/measurement_store.dart';
 import '../services/profile_store.dart';
-import '../utils/pick.dart';
+import '../widgets/home_shortcuts.dart';
+import '../widgets/notification_bell.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/product_card.dart';
-import '../widgets/size_profile_card.dart';
+import '../widgets/promo_banner.dart';
+import '../widgets/size_card_carousel.dart';
 import '../widgets/skeleton_box.dart';
 import '../widgets/start_scan_card.dart';
 import 'body_scan_intro_screen.dart';
@@ -17,6 +20,11 @@ import 'measurements_screen.dart';
 import 'product_screen.dart';
 
 /// The Home tab.
+/// US-017: size cards, or a scan card before any measurements; placeholders while loading.
+/// US-026: the size cards swipe (SizeCardCarousel). US-025: the offers banner (PromoBanner).
+/// US-020: "Picked for you" row.
+/// US-022: content from the phone first, offline banner, pull to refresh.
+/// The bell (US-021) and the shortcuts (US-019) are Unish's widgets placed here.
 class HomeScreen extends StatefulWidget {
   final ScrollController scrollController;
   final VoidCallback onOpenTryOn;
@@ -36,11 +44,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Reload when the fit, styles or measurements change elsewhere in the app.
     ProfileStore.instance.revision.addListener(_load);
     MeasurementStore.instance.revision.addListener(_load);
     _load();
   }
 
+  /// Phone data and the online check run at the same time. The content shows
+  /// as soon as the phone data is ready; the banner appears when the check ends.
   Future<void> _load() async {
     final online = ConnectivityCheck.isOnline().then((on) {
       if (mounted) setState(() => offline = !on);
@@ -62,13 +73,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _sizeSection() {
     final d = data;
-    if (d == null) return const SkeletonBox(height: 170, radius: 22);
+    if (d == null) return const SkeletonBox(height: SizeCardCarousel.height, radius: 22);
     final m = d.measurements;
     if (m == null) return StartScanCard(onStart: _openScan);
-    return SizeProfileCard(
+    return SizeCardCarousel(
       data: d,
-      garment: Garment.top,
-      onTap: () => Navigator.of(context)
+      onOpenMeasurements: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => MeasurementsScreen(measurements: m))),
     );
   }
@@ -92,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
             itemBuilder: (_, __) => const SkeletonBox(width: ProductCard.width, height: rowHeight),
           )
               : ListView.separated(
+            // Builds only the cards on screen, so the row stays light.
             scrollDirection: Axis.horizontal,
             itemCount: d.picks.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
@@ -123,103 +134,19 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _load,
         child: ListView(
           controller: widget.scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(), // pull to refresh works even when short
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             if (offline) ...[const OfflineBanner(), const SizedBox(height: 12)],
-            const SizeCardCarousel(),
-            const SizedBox(height: 12),
             _sizeSection(),
             const SizedBox(height: 18),
             HomeShortcuts(onOpenTryOn: widget.onOpenTryOn),
-            const SizedBox(height: 18),
+            const SizedBox(height: 22),
             const PromoBanner(),
             const SizedBox(height: 22),
             _picksSection(),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      icon: const Icon(Icons.notifications_outlined, color: AppColors.navy),
-      onPressed: () {},
-    );
-  }
-}
-
-class HomeShortcuts extends StatelessWidget {
-  final VoidCallback onOpenTryOn;
-
-  const HomeShortcuts({super.key, required this.onOpenTryOn});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: onOpenTryOn,
-            icon: const Icon(Icons.checkroom),
-            label: const Text('Virtual Try-On'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class PromoBanner extends StatelessWidget {
-  const PromoBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(16)),
-      child: const Text('Promo: Find your size instantly', style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w600)),
-    );
-  }
-}
-
-class SizeCardCarousel extends StatelessWidget {
-  const SizeCardCarousel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox.shrink();
-  }
-}
-
-class MainShell extends StatefulWidget {
-  const MainShell({super.key});
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int index = 0;
-  final ScrollController scrollController = ScrollController();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: HomeScreen(scrollController: scrollController, onOpenTryOn: () {}),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (i) => setState(() => index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.help_outline), label: 'Help'),
-        ],
       ),
     );
   }

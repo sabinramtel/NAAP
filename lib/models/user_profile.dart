@@ -54,52 +54,28 @@ class UserProfile {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'birthDate': birthDate?.millisecondsSinceEpoch,
-        'photoPath': photoPath,
-        'heightCm': heightCm,
-        'prefersImperial': prefersImperial,
-        'language': language,
-        'fit': fit,
-        'styles': styles,
-        'brands': brands,
-      };
+    'name': name,
+    'birthDate': birthDate?.millisecondsSinceEpoch,
+    'photoPath': photoPath,
+    'heightCm': heightCm,
+    'prefersImperial': prefersImperial,
+    'language': language,
+    'fit': fit,
+    'styles': styles,
+    'brands': brands,
+  };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        name: (json['name'] as String?) ?? '',
-        birthDate: json['birthDate'] == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(json['birthDate'] as int),
-        photoPath: json['photoPath'] as String?,
-        heightCm: json['heightCm'] as int?,
-        prefersImperial: (json['prefersImperial'] as bool?) ?? false,
-        language: json['language'] as String?,
-        fit: json['fit'] as String?,
-        styles: (json['styles'] as List?)?.cast<String>(),
-        brands: (json['brands'] as List?)?.cast<String>(),
-      );
-}
-
-enum Relation { self, spouse, child, parent, sibling, other }
-
-class FamilyMember {
-  final String id;
-  final String name;
-  final Relation relation;
-  final int? heightCm;
-  const FamilyMember({required this.id, required this.name, required this.relation, this.heightCm});
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'relation': relation.index,
-        'heightCm': heightCm,
-      };
-
-  factory FamilyMember.fromJson(Map<String, dynamic> json) => FamilyMember(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        relation: Relation.values[(json['relation'] as int?) ?? 0],
-        heightCm: json['heightCm'] as int?,
-      );
+    name: (json['name'] as String?) ?? '',
+    birthDate: json['birthDate'] == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(json['birthDate'] as int),
+    photoPath: json['photoPath'] as String?,
+    heightCm: json['heightCm'] as int?,
+    prefersImperial: (json['prefersImperial'] as bool?) ?? false,
+    language: json['language'] as String?,
+    fit: json['fit'] as String?,
+    styles: (json['styles'] as List?)?.cast<String>(),
+    brands: (json['brands'] as List?)?.cast<String>(),
+  );
 }
