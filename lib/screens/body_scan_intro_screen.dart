@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../models/measurements.dart';
+import '../services/auth_service.dart';
 import '../services/measurement_store.dart';
 import '../services/profile_store.dart';
+import '../services/scan_flow.dart';
 import '../widgets/primary_button.dart';
 
 /// US-019: first screen of the Body scan shortcut.
@@ -23,6 +25,7 @@ class _BodyScanIntroScreenState extends State<BodyScanIntroScreen> {
 
   Future<void> _start() async {
     setState(() => starting = true);
+    await ScanFlow.start(context);
     if (mounted) setState(() => starting = false);
   }
 

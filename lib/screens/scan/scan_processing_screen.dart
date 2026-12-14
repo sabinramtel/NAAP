@@ -7,6 +7,7 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
 import '../../models/body_landmarks.dart';
 import '../../models/measurements.dart';
+import '../../services/auth_service.dart';
 import '../../services/pose_service.dart';
 import '../../services/scan_history_store.dart';
 import '../../utils/measurement_estimator.dart';
@@ -80,6 +81,8 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
       front = await PoseService.instance.fromPhoto(widget.front.path);
       side = await PoseService.instance.fromPhoto(widget.side.path);
     } on Exception {
+      // No pose detector on this device (for example an emulator without
+      // Google Play services): carry on with height-based demo values.
       detectorWorks = false;
     }
     if (detectorWorks && front == null) throw _NoBodyFound();
@@ -89,6 +92,7 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
     final m = MeasurementEstimator.estimate(front: front, side: side, heightCm: widget.heightCm);
     _finish(ScanStep.measuring, ScanStep.avatar);
 
+    // 3. Save as current and in history (US-036). The 3D avatar itself is Sprint 5.
     await ScanHistoryStore.instance.save(AuthService.instance.currentUser?.email ?? '', m);
     await Future.delayed(const Duration(milliseconds: 400));
     _finish(ScanStep.avatar, ScanStep.avatar);
@@ -120,10 +124,10 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
   }
 
   String _label(ScanStep s) => switch (s) {
-    ScanStep.landmarks => AppStrings.stepLandmarks,
-    ScanStep.measuring => AppStrings.stepMeasuring,
-    ScanStep.avatar => AppStrings.stepAvatar,
-  };
+        ScanStep.landmarks => AppStrings.stepLandmarks,
+        ScanStep.measuring => AppStrings.stepMeasuring,
+        ScanStep.avatar => AppStrings.stepAvatar,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -146,8 +150,8 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
                     leading: done.contains(s)
                         ? const Icon(Icons.check_circle, color: AppColors.success, size: 28)
                         : s == step && error == null
-                        ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3))
-                        : const Icon(Icons.radio_button_unchecked, color: AppColors.border, size: 28),
+                            ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3))
+                            : const Icon(Icons.radio_button_unchecked, color: AppColors.border, size: 28),
                     title: Text(_label(s),
                         style: TextStyle(
                           fontSize: 17,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
 import '../../models/measurements.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/primary_button.dart';
 import 'scan_history_screen.dart';
 

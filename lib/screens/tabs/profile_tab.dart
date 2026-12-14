@@ -17,7 +17,7 @@ import '../../widgets/verify_email_banner.dart';
 import '../change_password_screen.dart';
 import '../height_screen.dart';
 import '../help_screen.dart';
-import '../profile_setup_screen.dart' hide ProfileAvatar;
+import '../profile_setup_screen.dart';
 import '../setup/brand_screen.dart';
 import '../setup/fit_screen.dart';
 import '../setup/language_screen.dart';

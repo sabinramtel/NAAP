@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
-import '../services/profile_store.dart';
+import '../services/auth_service.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';

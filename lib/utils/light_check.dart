@@ -15,7 +15,7 @@ class LightCheck {
     var sum = 0;
     for (var y = 0; y < f.height; y += step) {
       for (var x = 0; x < f.width; x += step) {
-        sum += f.at(x, y).toInt();
+        sum += f.at(x, y);
         n++;
       }
     }
