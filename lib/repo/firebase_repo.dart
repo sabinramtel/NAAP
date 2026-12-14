@@ -43,7 +43,7 @@ class FirebaseRepo {
   /// Starts a write and returns at once. Firestore applies it to the phone's
   /// copy straight away, so the next read already sees it.
   static void write(Future<void> pending, String what) {
-    pending.catchError((Object e) {
+    pending.then<void>((_) {}, onError: (Object e) {
       debugPrint('Firestore write failed ($what): $e');
     });
   }
@@ -85,6 +85,19 @@ class FirebaseRepo {
     }
   }
 
+  /// Reads one document from the server, for the rare screen that must see a
+  /// change made somewhere else right now (a shop approved by the team).
+  /// Falls back to the phone's copy when offline.
+  static Future<Map<String, dynamic>?> readFresh(DocumentReference<Map<String, dynamic>> ref) async {
+    try {
+      final snap = await ref.get(const GetOptions(source: Source.server)).timeout(serverWait);
+      _refreshed.add(ref.path);
+      return snap.data();
+    } catch (_) {
+      return read(ref);
+    }
+  }
+
   /// Runs a query, cache first like [read]. [key] names the query for the
   /// once-per-session refresh; the collection path is a good key.
   ///
@@ -122,10 +135,11 @@ class FirebaseRepo {
   /// the phone's copy, which the next read picks up.
   static void _refreshOnce(String key, Future<Object?> Function() fetch) {
     if (!_refreshed.add(key)) return; // add returns false when it was already there
-    fetch().catchError((Object e) {
+    // then(onError:) rather than catchError: the real future holds a snapshot,
+    // and catchError's handler would have to return one too.
+    fetch().then<void>((_) {}, onError: (Object e) {
       _refreshed.remove(key); // try again next time
       debugPrint('Firestore refresh failed ($key): $e');
-      return null;
     });
   }
 
