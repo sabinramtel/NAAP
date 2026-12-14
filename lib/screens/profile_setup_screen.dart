@@ -17,7 +17,8 @@ import '../widgets/profile_avatar.dart';
 /// US-011: name, date of birth (18+) and an optional photo.
 /// The date is typed as DD/MM/YYYY and the slashes fill in by themselves;
 /// the calendar button is still there for anyone who prefers to pick it.
-/// With [editing] true it is opened from Home and simply goes back after saving.
+/// With [editing] true it is opened from Profile (US-061): Save goes back
+/// after saving, and Cancel goes back without saving anything.
 class ProfileSetupScreen extends StatefulWidget {
   final bool editing;
 
@@ -200,32 +201,44 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     hintText: AppStrings.dateHint,
                     errorText: dateError,
                     errorMaxLines: 2,
-                    prefixIcon: const Icon(Icons.cake_outlined, color: AppColors.textSecondary),
+                    prefixIcon: Icon(Icons.cake_outlined, color: AppColors.textSecondary),
                     suffixIcon: IconButton(
                       tooltip: AppStrings.openCalendar,
                       onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_month_outlined, color: AppColors.textSecondary),
+                      icon: Icon(Icons.calendar_month_outlined, color: AppColors.textSecondary),
                     ),
                     filled: true,
                     fillColor: AppColors.card,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.blue, width: 2),
+                      borderSide: BorderSide(color: AppColors.blue, width: 2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 28),
-                // US-011: Continue only becomes active once a name and a date are filled in.
+                // US-011: during setup, Continue only becomes active once a name and a date are filled in.
+                // US-061: when editing, Save stays active so an empty name shows "Enter your name."
                 PrimaryButton(
                   label: widget.editing ? AppStrings.save : AppStrings.continueText,
                   loading: loading,
-                  onPressed: nameController.text.trim().isNotEmpty && birthDate != null ? _continue : null,
+                  onPressed: (widget.editing || nameController.text.trim().isNotEmpty) && birthDate != null
+                      ? _continue
+                      : null,
                 ),
+                // US-061: Cancel leaves without saving any change.
+                if (widget.editing) ...[
+                  const SizedBox(height: 10),
+                  PrimaryButton(
+                    label: AppStrings.cancel,
+                    outlined: true,
+                    onPressed: loading ? null : () => Navigator.of(context).pop(false),
+                  ),
+                ],
               ],
             ),
           ),
