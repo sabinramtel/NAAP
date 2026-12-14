@@ -5,14 +5,12 @@ import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
-import '../services/auth_service.dart';
 import '../services/profile_store.dart';
 import '../utils/date_text.dart';
 import '../utils/profile_helpers.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/profile_avatar.dart';
 
 /// US-011: name, date of birth (18+) and an optional photo.
 /// The date is typed as DD/MM/YYYY and the slashes fill in by themselves;
@@ -229,6 +227,30 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class ProfileAvatar extends StatelessWidget {
+  final String? name;
+  final String? photoPath;
+  final double radius;
+  final VoidCallback? onTap;
+
+  const ProfileAvatar({super.key, this.name, this.photoPath, this.radius = 40, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: AppColors.blueSoft,
+        child: Text(
+          name != null && name!.isNotEmpty ? name![0].toUpperCase() : 'N',
+          style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.bold, color: AppColors.blue),
         ),
       ),
     );

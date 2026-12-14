@@ -4,12 +4,10 @@ import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
 import '../constants/app_strings.dart';
-import '../services/auth_service.dart';
+import '../services/profile_store.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
-import '../widgets/naap_logo.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/social_button.dart';
 import 'forgot_password_screen.dart';
 import 'sign_up_screen.dart';
 
@@ -130,6 +128,49 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class NaapLogo extends StatelessWidget {
+  final double size;
+  const NaapLogo({super.key, this.size = 64});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: AppColors.blue,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          'N',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: size * 0.5,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SocialButton extends StatelessWidget {
+  final String label;
+  final String image;
+  final VoidCallback onPressed;
+  const SocialButton({super.key, required this.label, required this.image, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Image.asset(image, width: 20, height: 20),
+      label: Text(label),
     );
   }
 }

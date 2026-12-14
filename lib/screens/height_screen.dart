@@ -5,7 +5,6 @@ import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
-import '../services/auth_service.dart';
 import '../services/profile_store.dart';
 import '../utils/unit_converter.dart';
 import '../widgets/height_ruler.dart';

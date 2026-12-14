@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/app_strings.dart';
-import '../services/auth_service.dart';
+import '../services/profile_store.dart';
 import '../widgets/slide_deck.dart';
 
 /// US-027: three slides the first time a user reaches Home, showing where

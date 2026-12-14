@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app_flow.dart';
 import '../../constants/app_strings.dart';
-import '../../services/language_controller.dart';
 import '../../services/profile_store.dart';
 import '../../widgets/choice_card.dart';
 import '../../widgets/setup_step_scaffold.dart';

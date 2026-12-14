@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
-import '../services/auth_service.dart';
+import '../services/profile_store.dart';
 
 /// US-007: reminds the user to verify their email, with a Resend button that
 /// waits 60 seconds between sends. One Timer ticking once a second: O(1).

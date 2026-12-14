@@ -7,7 +7,6 @@ import '../screens/scan/scan_tips_screen.dart';
 import '../screens/scan/device_unsupported_screen.dart';
 import '../utils/device_checker.dart';
 import 'auth_service.dart';
-import 'family_store.dart';
 import 'profile_store.dart';
 import 'scan_history_store.dart';
 
@@ -50,10 +49,6 @@ class ScanFlow {
   }
 
   /// Height from the profile, used as the scan's scale (US-012).
-  /// US-043: when scanning a family member, their own height is used instead.
-  static Future<int> heightOfCurrentUser() async {
-    final member = await FamilyStore.instance.active(_email);
-    if (member != null) return member.heightCm;
-    return (await ProfileStore.instance.load(_email))?.heightCm ?? 165;
-  }
+  static Future<int> heightOfCurrentUser() async =>
+      (await ProfileStore.instance.load(_email))?.heightCm ?? 165;
 }

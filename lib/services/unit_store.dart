@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../utils/length_units.dart';
+import '../models/measurements.dart';
 
 /// Remembers whether measurements are shown in cm or inches (US-039).
 ///

@@ -1,8 +1,4 @@
 /// Body measurements in centimetres (US-017).
-///
-/// The camera scan arrives in a later sprint. Until then [Measurements.sample]
-/// gives believable numbers worked out from height, marked as a sample so
-/// Home can say so.
 class Measurements {
   final double chest;
   final double waist;
@@ -12,6 +8,7 @@ class Measurements {
   final double sleeve;
   final DateTime takenAt;
   final bool isSample;
+  final Set<String> edited;
 
   const Measurements({
     required this.chest,
@@ -22,6 +19,7 @@ class Measurements {
     required this.sleeve,
     required this.takenAt,
     this.isSample = false,
+    this.edited = const <String>{},
   });
 
   /// Average body ratios to height. Six multiplications: O(1).
@@ -39,6 +37,40 @@ class Measurements {
     );
   }
 
+  double valueOf(String key) {
+    switch (key) {
+      case 'chest':
+        return chest;
+      case 'waist':
+        return waist;
+      case 'hip':
+        return hip;
+      case 'shoulder':
+        return shoulder;
+      case 'inseam':
+        return inseam;
+      case 'sleeve':
+        return sleeve;
+    }
+    throw ArgumentError('Unknown measurement key: $key');
+  }
+
+  Measurements withEdit(String key, double cm) {
+    return Measurements(
+      chest: key == 'chest' ? cm : chest,
+      waist: key == 'waist' ? cm : waist,
+      hip: key == 'hip' ? cm : hip,
+      shoulder: key == 'shoulder' ? cm : shoulder,
+      inseam: key == 'inseam' ? cm : inseam,
+      sleeve: key == 'sleeve' ? cm : sleeve,
+      takenAt: takenAt,
+      isSample: isSample,
+      edited: {...edited, key},
+    );
+  }
+
+  Measurements copyWithValue(String key, double val) => withEdit(key, val);
+
   Map<String, dynamic> toJson() => {
     'chest': chest,
     'waist': waist,
@@ -48,6 +80,7 @@ class Measurements {
     'sleeve': sleeve,
     'takenAt': takenAt.millisecondsSinceEpoch,
     'isSample': isSample,
+    'edited': edited.toList(),
   };
 
   factory Measurements.fromJson(Map<String, dynamic> json) => Measurements(
@@ -59,5 +92,39 @@ class Measurements {
     sleeve: (json['sleeve'] as num).toDouble(),
     takenAt: DateTime.fromMillisecondsSinceEpoch(json['takenAt'] as int),
     isSample: (json['isSample'] as bool?) ?? false,
+    edited: {for (final k in (json['edited'] as List<dynamic>?) ?? const []) k as String},
   );
+}
+
+enum LengthUnit { cm, inch, inches }
+
+class LengthUnits {
+  static double convert(double cm, LengthUnit unit) => (unit == LengthUnit.inch || unit == LengthUnit.inches) ? cm / 2.54 : cm;
+  static double number(double val, LengthUnit unit) => convert(val, unit);
+  static String format(double cm, LengthUnit unit) => '${convert(cm, unit).toStringAsFixed(1)} ${symbol(unit)}';
+  static String symbol(LengthUnit unit) => (unit == LengthUnit.inch || unit == LengthUnit.inches) ? 'in' : 'cm';
+  static double? parse(String text, LengthUnit unit, {double? originalCm}) {
+    final v = double.tryParse(text.trim());
+    if (v == null) return null;
+    return (unit == LengthUnit.inch || unit == LengthUnit.inches) ? v * 2.54 : v;
+  }
+}
+
+class BodyMeasure {
+  final String key;
+  final String label;
+  final double minCm;
+  final double maxCm;
+  const BodyMeasure({required this.key, required this.label, required this.minCm, required this.maxCm});
+  bool inRange(double val) => val >= minCm && val <= maxCm;
+
+  static const waist = BodyMeasure(key: 'waist', label: 'Waist', minCm: 40, maxCm: 200);
+  static const chest = BodyMeasure(key: 'chest', label: 'Chest', minCm: 50, maxCm: 250);
+  static const hip = BodyMeasure(key: 'hip', label: 'Hip', minCm: 50, maxCm: 250);
+  static const shoulder = BodyMeasure(key: 'shoulder', label: 'Shoulder', minCm: 20, maxCm: 100);
+  static const inseam = BodyMeasure(key: 'inseam', label: 'Inside leg', minCm: 30, maxCm: 150);
+  static const sleeve = BodyMeasure(key: 'sleeve', label: 'Sleeve', minCm: 20, maxCm: 120);
+  static const height = BodyMeasure(key: 'height', label: 'Height', minCm: 50, maxCm: 250);
+
+  static const List<BodyMeasure> scanned = [chest, waist, hip, shoulder, inseam, sleeve];
 }

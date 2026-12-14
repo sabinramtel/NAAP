@@ -4,7 +4,7 @@ import 'constants/app_strings.dart';
 import 'models/naap_user.dart';
 import 'models/user_profile.dart';
 import 'screens/height_screen.dart';
-import 'screens/main_shell.dart';
+import 'screens/home_screen.dart';
 import 'screens/profile_setup_screen.dart';
 import 'screens/setup/brand_screen.dart';
 import 'screens/setup/fit_screen.dart';

@@ -1,17 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/measurements.dart';
-import '../repo/measurement_repo.dart';
-import 'family_store.dart';
 
-/// The current measurements (US-017), saved in Firestore through
-/// MeasurementRepo (users/{uid}/people/{owner}). One document: O(1).
-///
-/// US-043: [owner] is 'me' for the account holder, or the family member
-/// being shopped for, so every screen that reads measurements shows theirs.
-///
-/// [email] is kept in the method signatures so the screens didn't change.
-/// The data always belongs to the signed-in account.
+/// Saves the latest measurements per account (US-017). One key per email: O(1).
 class MeasurementStore {
   MeasurementStore._();
   static final MeasurementStore instance = MeasurementStore._();
@@ -19,21 +13,18 @@ class MeasurementStore {
   /// Goes up on every save so Home can refresh its size card.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  Future<String> _owner(String email) => FamilyStore.instance.ownerId(email);
+  String _keyFor(String email) => 'naap_measurements_${email.toLowerCase()}';
 
   Future<Measurements?> load(String email) async {
-    final json = await MeasurementRepo.instance.read(await _owner(email));
-    return json == null ? null : Measurements.fromJson(json);
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyFor(email));
+    if (raw == null) return null;
+    return Measurements.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
   Future<void> save(String email, Measurements m) async {
-    MeasurementRepo.instance.save(await _owner(email), m.toJson());
-    revision.value++;
-  }
-
-  /// Forgets the current measurements of whoever is chosen now.
-  Future<void> clear(String email) async {
-    MeasurementRepo.instance.clear(await _owner(email));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyFor(email), jsonEncode(m.toJson()));
     revision.value++;
   }
 }

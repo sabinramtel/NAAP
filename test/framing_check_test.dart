@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:naap/models/body_landmarks.dart';
 import 'package:naap/utils/framing_check.dart';
 
-/// A person in a 1000 x 2000 frame. [feet] null leaves the feet out.
 BodyLandmarks person({double head = 200, double? feet = 1800, double cx = 500}) {
   LandmarkPoint p(double x, double y) => LandmarkPoint(x, y, 0.9);
   return BodyLandmarks({
