@@ -85,6 +85,19 @@ class FirebaseRepo {
     }
   }
 
+  /// Reads one document from the server, for the rare screen that must see a
+  /// change made somewhere else right now (a shop approved by the team).
+  /// Falls back to the phone's copy when offline.
+  static Future<Map<String, dynamic>?> readFresh(DocumentReference<Map<String, dynamic>> ref) async {
+    try {
+      final snap = await ref.get(const GetOptions(source: Source.server)).timeout(serverWait);
+      _refreshed.add(ref.path);
+      return snap.data();
+    } catch (_) {
+      return read(ref);
+    }
+  }
+
   /// Runs a query, cache first like [read]. [key] names the query for the
   /// once-per-session refresh; the collection path is a good key.
   ///
