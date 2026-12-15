@@ -518,6 +518,9 @@ class AppStrings {
   static String get undoTap => _t("Undo", "पछाडि फर्कनुहोस्");
   static String get retakePhoto => _t("Retake photo", "फोटो फेरि खिच्नुहोस्");
   static String get footLength => _t("Foot length", "खुट्टाको लम्बाइ");
+  static String get cornersNotVisible => _t("I can't see all four corners", "चारै कुना देखिँदैनन्");
+  static String get ukKids => _t("UK kids", "UK बालबालिका");
+  static String get usKids => _t("US kids", "US बालबालिका");
   static String get usMen => _t("US men", "US पुरुष");
   static String get usWomen => _t("US women", "US महिला");
   static String get shoeSizeNote => _t("Sizes differ a little between brands, so check the brand's own chart as well.",
