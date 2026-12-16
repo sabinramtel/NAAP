@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../constants/app_colors.dart';
@@ -33,19 +34,34 @@ class _FootScanScreenState extends State<FootScanScreen> {
   double? footCm;
 
   Future<void> _takePhoto(ImageSource source) async {
-    final picked = await ImagePicker().pickImage(source: source, maxWidth: 2000, imageQuality: 90);
-    if (picked == null) return;
-    final file = File(picked.path);
-    final image = await decodeImageFromList(await file.readAsBytes());
-    if (!mounted) return;
-    setState(() {
-      photo = file;
-      photoSize = Size(image.width.toDouble(), image.height.toDouble());
-      image.dispose();
-      taps.clear();
-      footCm = null;
-      step = _Step.tapping;
-    });
+    try {
+      final picked = await ImagePicker().pickImage(source: source, maxWidth: 2000, imageQuality: 90);
+      if (picked == null) return;
+      final file = File(picked.path);
+      final image = await decodeImageFromList(await file.readAsBytes());
+      if (!mounted) return;
+      setState(() {
+        photo = file;
+        photoSize = Size(image.width.toDouble(), image.height.toDouble());
+        image.dispose();
+        taps.clear();
+        footCm = null;
+        step = _Step.tapping;
+      });
+    } on PlatformException {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(AppStrings.cameraOffTitle),
+          content: Text(AppStrings.cameraOffBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(AppStrings.done)),
+            ElevatedButton(onPressed: () => Navigator.pop(context), child: Text(AppStrings.openSettings)),
+          ],
+        ),
+      );
+    }
   }
 
   void _retake(String message) {
@@ -138,6 +154,10 @@ class _FootScanScreenState extends State<FootScanScreen> {
           child: Text(_instruction,
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
+        TextButton(
+          onPressed: () => _retake(AppStrings.paperNotInPhoto),
+          child: Text(AppStrings.cornersNotVisible),
+        ),
         Expanded(
           child: Center(
             child: AspectRatio(
@@ -194,8 +214,8 @@ class _FootScanScreenState extends State<FootScanScreen> {
     final rows = [
       ('EU', FootGeometry.sizeText(s.eu)),
       ('UK', FootGeometry.sizeText(s.uk)),
-      (AppStrings.usMen, FootGeometry.sizeText(s.usMen)),
-      (AppStrings.usWomen, FootGeometry.sizeText(s.usWomen)),
+      (AppStrings.usMen, FootGeometry.sizeText(s.us)),
+      (AppStrings.usWomen, FootGeometry.sizeText(s.usWomen ?? s.us)),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),

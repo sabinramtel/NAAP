@@ -105,33 +105,33 @@ class _FamilyScreenState extends State<FamilyScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-              children: [
-                Text(AppStrings.familyHelp, style: TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(height: 16),
-                _PersonTile(
-                  title: '${AppStrings.me} ($me)',
-                  subtitle: null,
-                  selected: activeId == null,
-                  onTap: () => _choose(null, AppStrings.me),
-                ),
-                if (members.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: Text(AppStrings.noFamilyYet,
-                        textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-                  ),
-                for (final m in members)
-                  _PersonTile(
-                    title: m.name,
-                    subtitle: '${AppStrings.relationName(m.relation)} · ${m.heightCm} cm',
-                    selected: activeId == m.id,
-                    onTap: () => _choose(m.id, m.name),
-                    onScan: () => _scan(m),
-                    onDelete: () => _delete(m),
-                  ),
-              ],
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+        children: [
+          Text(AppStrings.familyHelp, style: TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 16),
+          _PersonTile(
+            title: '${AppStrings.me} ($me)',
+            subtitle: null,
+            selected: activeId == null,
+            onTap: () => _choose(null, AppStrings.me),
+          ),
+          if (members.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
+              child: Text(AppStrings.noFamilyYet,
+                  textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
             ),
+          for (final m in members)
+            _PersonTile(
+              title: m.name,
+              subtitle: '${AppStrings.relationName(m.relation)} · ${m.heightCm} cm',
+              selected: activeId == m.id,
+              onTap: () => _choose(m.id, m.name),
+              onScan: () => _scan(m),
+              onDelete: () => _delete(m),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -172,12 +172,12 @@ class _PersonTile extends StatelessWidget {
         trailing: onScan == null
             ? null
             : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(tooltip: AppStrings.scanThisPerson, icon: const Icon(Icons.accessibility_new), onPressed: onScan),
-                  IconButton(tooltip: AppStrings.delete, icon: const Icon(Icons.delete_outline), onPressed: onDelete),
-                ],
-              ),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(tooltip: AppStrings.scanThisPerson, icon: const Icon(Icons.accessibility_new), onPressed: onScan),
+            IconButton(tooltip: AppStrings.delete, icon: const Icon(Icons.delete_outline), onPressed: onDelete),
+          ],
+        ),
       ),
     );
   }
