@@ -1,31 +1,74 @@
-import 'package:share_plus/share_plus.dart';
+import 'package:flutter/material.dart';
 
+import '../app_flow.dart';
+import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
-import '../models/post.dart';
+import '../services/profile_store.dart';
+import '../widgets/primary_button.dart';
 
-/// US-057: shares a post as text through WhatsApp, Viber, Messenger or any
-/// app the phone offers. The message has the shop, the item, the price and a
-/// link, and never any of my measurements (AC4).
-class SharePost {
-  SharePost._();
+/// US-012: height screen during setup or editing from Profile.
+class HeightScreen extends StatefulWidget {
+  final bool editing;
+  const HeightScreen({super.key, this.editing = false});
 
-  /// The link a friend taps. On a phone with NAAP, Android offers to open it
-  /// in the app (AndroidManifest.xml), which goes straight to the post.
-  static String link(Post post) => 'https://naap-48a5d.web.app/p/${post.id}';
+  @override
+  State<HeightScreen> createState() => _HeightScreenState();
+}
 
-  /// The message text. Pure, so it is tested without a phone.
-  static String message(Post post) =>
-      AppStrings.shareMessage(post.shopName, post.title, post.priceNpr, link(post));
+class _HeightScreenState extends State<HeightScreen> {
+  final controller = TextEditingController(text: '170');
+  String? error;
+  bool saving = false;
 
-  /// A post link the app was opened with, kept until the splash has signed
-  /// the person in. Null when the app was opened normally.
-  static String? pendingPostId;
-
-  /// The post id in a link like https://naap-48a5d.web.app/p/abc, or null.
-  static String? postIdFrom(String? link) {
-    final path = Uri.tryParse(link ?? '')?.pathSegments ?? const [];
-    return path.length == 2 && path[0] == 'p' && path[1].isNotEmpty ? path[1] : null;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
-  static Future<void> share(Post post) => SharePlus.instance.share(ShareParams(text: message(post)));
+  Future<void> _save() async {
+    final val = int.tryParse(controller.text.trim());
+    if (val == null || val < 100 || val > 230) {
+      setState(() => error = AppStrings.heightOutOfRange);
+      return;
+    }
+    setState(() => saving = true);
+    await ProfileStore.instance.updateCurrent((p) => p.copyWith(heightCm: val));
+    if (!mounted) return;
+    if (widget.editing) {
+      Navigator.of(context).pop(true);
+    } else {
+      AppFlow.next(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(AppStrings.howTall)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(AppStrings.heightHelp, style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+              const SizedBox(height: 24),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: AppStrings.centimetres,
+                  errorText: error,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const Spacer(),
+              PrimaryButton(label: AppStrings.continueText, loading: saving, onPressed: _save),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
