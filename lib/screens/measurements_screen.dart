@@ -87,9 +87,9 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
   Map<BodyMeasure, double> _values(Measurements now) => {
-    if (heightCm != null) BodyMeasure.height: heightCm!.toDouble(),
-    for (final b in BodyMeasure.scanned) b: now.valueOf(b.key),
-  };
+        if (heightCm != null) BodyMeasure.height: heightCm!.toDouble(),
+        for (final b in BodyMeasure.scanned) b: now.valueOf(b.key),
+      };
 
   Future<void> _edit(Measurements now, BodyMeasure b) async {
     final saved = await showEditMeasurementSheet(context, email: _email, current: now, measure: b);
@@ -123,11 +123,11 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       body: loading && now == null
           ? const Center(child: CircularProgressIndicator())
           : now == null
-          ? _empty()
-          : ValueListenableBuilder<LengthUnit>(
-        valueListenable: UnitStore.instance.unit,
-        builder: (context, unit, _) => _list(now, unit),
-      ),
+              ? _empty()
+              : ValueListenableBuilder<LengthUnit>(
+                  valueListenable: UnitStore.instance.unit,
+                  builder: (context, unit, _) => _list(now, unit),
+                ),
     );
   }
 
@@ -242,18 +242,18 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   }
 
   Widget _action(IconData icon, String label, VoidCallback onTap) => Card(
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 8),
-    color: AppColors.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: AppColors.border),
-    ),
-    child: ListTile(
-      leading: Icon(icon, color: AppColors.blue),
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
-    ),
-  );
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 8),
+        color: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: AppColors.border),
+        ),
+        child: ListTile(
+          leading: Icon(icon, color: AppColors.blue),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
+        ),
+      );
 }
