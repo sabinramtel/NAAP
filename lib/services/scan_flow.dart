@@ -1,59 +1,156 @@
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/services.dart';
 
-import '../screens/scan/camera_permission_screen.dart';
+import '../../constants/app_colors.dart';
+import '../../models/measurements.dart';
+import '../../utils/device_checker.dart';
+import '../screens/body_scan_intro_screen.dart';
+import '../screens/measurements_screen.dart';
 import '../screens/scan/scan_camera_screen.dart';
-import '../screens/scan/scan_tips_screen.dart';
-import '../screens/scan/device_unsupported_screen.dart';
-import '../utils/device_checker.dart';
-import 'auth_service.dart';
-import 'family_store.dart';
-import 'profile_store.dart';
-import 'scan_history_store.dart';
 
-/// The steps from tapping "Start body scan" to the camera (US-028).
-///
-/// 1. Phone check (US-037): an unsupported phone goes to the manual option.
-/// 2. Tips (US-029), with Skip tips once the person has scanned before.
-/// 3. Camera permission (US-034): explained before the phone asks.
-/// 4. Camera (US-028, US-030 to US-032).
 class ScanFlow {
   ScanFlow._();
 
-  static String get _email => AuthService.instance.currentUser?.email ?? '';
-
-  static Future<void> start(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    final device = await DeviceChecker.instance.check();
-    if (!device.supported) {
-      navigator.push(MaterialPageRoute(
-        builder: (_) => DeviceUnsupportedScreen(reason: device.reason!, userEmail: _email),
-      ));
-      return;
-    }
-    final scannedBefore = (await ScanHistoryStore.instance.loadAll(_email)).isNotEmpty;
-    navigator.push(MaterialPageRoute(builder: (_) => ScanTipsScreen(scannedBefore: scannedBefore)));
+  static Future<void> start(BuildContext context, [String? email]) async {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BodyScanIntroScreen()));
   }
 
-  /// From the tips or permission screen: straight to the camera when access
-  /// is already allowed, otherwise explain first. Replaces the current screen
-  /// so Back from the camera returns to where the scan started.
   static Future<void> openCamera(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    final status = await Permission.camera.status;
-    if (status.isGranted) {
-      final heightCm = await heightOfCurrentUser();
-      navigator.pushReplacement(MaterialPageRoute(builder: (_) => ScanCameraScreen(heightCm: heightCm)));
-    } else {
-      navigator.pushReplacement(MaterialPageRoute(builder: (_) => const CameraPermissionScreen()));
-    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanCameraScreen(heightCm: 170)));
   }
+}
 
-  /// Height from the profile, used as the scan's scale (US-012).
-  /// US-043: when scanning a family member, their own height is used instead.
-  static Future<int> heightOfCurrentUser() async {
-    final member = await FamilyStore.instance.active(_email);
-    if (member != null) return member.heightCm;
-    return (await ProfileStore.instance.load(_email))?.heightCm ?? 165;
+/// Shown when [DeviceChecker] reports the phone cannot run a body scan (US-037).
+class DeviceUnsupportedScreen extends StatelessWidget {
+  final DeviceUnsupportedReason reason;
+  final String userEmail;
+
+  const DeviceUnsupportedScreen({super.key, required this.reason, required this.userEmail});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.card,
+        elevation: 0,
+        foregroundColor: AppColors.textPrimary,
+        title: Text(
+          'Body scan',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Spacer(),
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: AppColors.blueSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.smartphone_outlined,
+                  size: 44,
+                  color: AppColors.blue,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                reason.title,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                reason.message,
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 15,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              if (reason == DeviceUnsupportedReason.androidVersionTooLow) ...[
+                Text(
+                  'You can still use NAAP by entering your measurements by hand below.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => SystemNavigator.pop(),
+                  icon: const Icon(Icons.settings_outlined, size: 18),
+                  label: const Text('Open phone settings'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.blue,
+                    side: BorderSide(color: AppColors.blue),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MeasurementsScreen(measurements: Measurements.sample(170)),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.blue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Enter measurements by hand',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Go back',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
