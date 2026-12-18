@@ -5,9 +5,11 @@ import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../services/auth_service.dart';
 import '../services/profile_store.dart';
+import '../utils/share_post.dart';
 import '../widgets/naap_logo.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
+import 'post_screen.dart';
 
 /// US-010: animated logo while the app starts (under 3 seconds), then
 /// US-005: goes straight to the account if a session is still valid.
@@ -56,11 +58,18 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     }
     await minimumShow;
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(PageRouteBuilder(
+    final navigator = Navigator.of(context);
+    navigator.pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 400),
       pageBuilder: (_, __, ___) => next,
       transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
     ));
+    // US-057: opened from a shared post link, so show that post once signed in.
+    final postId = SharePost.pendingPostId;
+    if (user != null && postId != null) {
+      SharePost.pendingPostId = null;
+      navigator.push(MaterialPageRoute(builder: (_) => PostScreen(postId: postId)));
+    }
   }
 
   @override
@@ -72,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: AnimatedBuilder(
           animation: controller,

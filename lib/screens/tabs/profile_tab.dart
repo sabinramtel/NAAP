@@ -7,6 +7,8 @@ import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_controller.dart';
 import '../../services/profile_store.dart';
+import '../../services/shop_store.dart';
+import '../../services/theme_controller.dart';
 import '../../utils/profile_helpers.dart';
 import '../../utils/size_recommender.dart';
 import '../../utils/fit_labels.dart';
@@ -14,14 +16,20 @@ import '../../utils/unit_converter.dart';
 import '../../widgets/logout_sheet.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/verify_email_banner.dart';
+import '../appearance_screen.dart';
 import '../change_password_screen.dart';
+import '../family_screen.dart';
+import '../following_screen.dart';
 import '../height_screen.dart';
 import '../help_screen.dart';
+import '../measurements_screen.dart';
 import '../profile_setup_screen.dart';
 import '../setup/brand_screen.dart';
 import '../setup/fit_screen.dart';
 import '../setup/language_screen.dart';
 import '../setup/style_screen.dart';
+import '../shop/shop_signup_screen.dart';
+import '../shop/shop_workspace_screen.dart';
 
 /// US-018: the Profile tab. It holds the Sprint 1 account pieces (they were on
 /// the old Home), plus Preferences where the user changes fit (US-013),
@@ -61,13 +69,31 @@ class _ProfileTabState extends State<ProfileTab> {
 
   void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
+  String _appearanceLabel() {
+    switch (ThemeController.instance.value) {
+      case AppAppearance.light:
+        return AppStrings.appearanceLight;
+      case AppAppearance.dark:
+        return AppStrings.appearanceDark;
+      case AppAppearance.auto:
+        return AppStrings.appearanceAuto;
+    }
+  }
+
+  /// US-046: sign up as a shop the first time, the workspace after that.
+  Future<void> _openShop() async {
+    final shop = await ShopStore.instance.mine();
+    if (!mounted) return;
+    _open(shop == null ? const ShopSignupScreen() : const ShopWorkspaceScreen());
+  }
+
   Widget _card(List<Widget> tiles) {
     return Card(
       elevation: 0,
       color: AppColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -78,17 +104,17 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Widget _tile(IconData icon, String title, String? subtitle, VoidCallback onTap) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: subtitle == null ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: onTap,
-  );
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
 
   Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-    child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
-  );
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -116,8 +142,8 @@ class _ProfileTabState extends State<ProfileTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                    Text(user?.email ?? '', style: const TextStyle(color: AppColors.textSecondary)),
+                    Text(name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.navy)),
+                    Text(user?.email ?? '', style: TextStyle(color: AppColors.textSecondary)),
                   ],
                 ),
               ),
@@ -133,26 +159,41 @@ class _ProfileTabState extends State<ProfileTab> {
               Icons.person_outline,
               AppStrings.editProfile,
               p?.birthDate == null ? AppStrings.dateNotSet : AppStrings.bornOn(ProfileHelpers.formatDate(p!.birthDate!)),
-                  () => _open(const ProfileSetupScreen(editing: true)),
+              () => _open(const ProfileSetupScreen(editing: true)),
             ),
             _tile(Icons.height, AppStrings.height, heightText, () => _open(const HeightScreen(editing: true))),
             _tile(Icons.lock_outline, AppStrings.changePassword, null, () => _open(const ChangePasswordScreen())),
           ]),
+          // US-038 and US-043: measurements and family profiles.
+          _heading(AppStrings.sizesHeading),
+          _card([
+            _tile(Icons.accessibility_new, AppStrings.myMeasurements, null, () => _open(const MeasurementsScreen())),
+            _tile(Icons.group_outlined, AppStrings.familyProfiles, null, () => _open(const FamilyScreen())),
+          ]),
           _heading(AppStrings.preferences),
           _card([
             _tile(Icons.straighten, AppStrings.fit, FitPreferenceCode.fromCode(p?.fit).label,
-                    () => _open(const FitScreen(editing: true))),
+                () => _open(const FitScreen(editing: true))),
             _tile(
               Icons.style_outlined,
               AppStrings.styles,
               styles.isEmpty ? AppStrings.noneChosen : styles.map(StyleOptions.labelFor).join(', '),
-                  () => _open(const StyleScreen(editing: true)),
+              () => _open(const StyleScreen(editing: true)),
             ),
             _tile(Icons.local_offer_outlined, AppStrings.brands,
                 brands.isEmpty ? AppStrings.noneChosen : '${brands.length}', () => _open(const BrandScreen(editing: true))),
             _tile(Icons.translate, AppStrings.language,
                 LanguageController.instance.isNepali ? AppStrings.nepali : AppStrings.english,
-                    () => _open(const LanguageScreen(editing: true))),
+                () => _open(const LanguageScreen(editing: true))),
+            // US-060: light, dark or follow the phone.
+            _tile(Icons.dark_mode_outlined, AppStrings.appearance, _appearanceLabel(), () => _open(const AppearanceScreen())),
+          ]),
+          const SizedBox(height: 16),
+          // US-046: shops register and post from here.
+          _card([
+            // US-053 AC4: every shop I follow.
+            _tile(Icons.favorite_outline, AppStrings.following, null, () => _open(const FollowingScreen())),
+            _tile(Icons.storefront_outlined, AppStrings.sellOnNaap, AppStrings.sellOnNaapHelp, _openShop),
           ]),
           const SizedBox(height: 16),
           _card([
@@ -161,13 +202,13 @@ class _ProfileTabState extends State<ProfileTab> {
           const SizedBox(height: 16),
           _card([
             ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.error),
-              title: Text(AppStrings.logOut, style: const TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.logout, color: AppColors.error),
+              title: Text(AppStrings.logOut, style: TextStyle(color: AppColors.error)),
               onTap: () => showLogoutSheet(context),
             ),
           ]),
           const SizedBox(height: 16),
-          Text(AppStrings.sprintNote, style: const TextStyle(color: AppColors.textSecondary)),
+          Text(AppStrings.sprintNote, style: TextStyle(color: AppColors.textSecondary)),
         ],
       ),
     );

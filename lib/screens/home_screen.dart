@@ -12,8 +12,10 @@ import '../widgets/notification_bell.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/product_card.dart';
 import '../widgets/promo_banner.dart';
+import '../widgets/shopping_for_chip.dart';
 import '../widgets/size_card_carousel.dart';
 import '../widgets/skeleton_box.dart';
+import '../widgets/social/feed_section.dart';
 import '../widgets/start_scan_card.dart';
 import 'body_scan_intro_screen.dart';
 import 'measurements_screen.dart';
@@ -25,6 +27,7 @@ import 'product_screen.dart';
 /// US-020: "Picked for you" row.
 /// US-022: content from the phone first, offline banner, pull to refresh.
 /// The bell (US-021) and the shortcuts (US-019) are Unish's widgets placed here.
+/// US-052: the shops' feed sits under everything else and loads as you scroll.
 class HomeScreen extends StatefulWidget {
   final ScrollController scrollController;
   final VoidCallback onOpenTryOn;
@@ -38,6 +41,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   HomeData? data;
   bool offline = false;
+  final feedKey = GlobalKey<FeedSectionState>();
 
   String get email => AuthService.instance.currentUser?.email ?? '';
 
@@ -90,32 +94,32 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(d == null || d.hasStyles ? AppStrings.pickedForYou : AppStrings.popularNow,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
         const SizedBox(height: 10),
         SizedBox(
           height: rowHeight,
           child: d == null
               ? ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 3,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (_, __) => const SkeletonBox(width: ProductCard.width, height: rowHeight),
-          )
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 3,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, __) => const SkeletonBox(width: ProductCard.width, height: rowHeight),
+                )
               : ListView.separated(
-            // Builds only the cards on screen, so the row stays light.
-            scrollDirection: Axis.horizontal,
-            itemCount: d.picks.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              final product = d.picks[i];
-              return ProductCard(
-                product: product,
-                recommendedSize: d.sizeForProduct(product),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => ProductScreen(product: product))),
-              );
-            },
-          ),
+                  // Builds only the cards on screen, so the row stays light.
+                  scrollDirection: Axis.horizontal,
+                  itemCount: d.picks.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, i) {
+                    final product = d.picks[i];
+                    return ProductCard(
+                      product: product,
+                      recommendedSize: d.sizeForProduct(product),
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => ProductScreen(product: product))),
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -128,23 +132,36 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.hi(firstName), style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: const [NotificationBell(), SizedBox(width: 8)],
+        // US-043: who the sizes and picks are for.
+        actions: const [ShoppingForChip(), SizedBox(width: 4), NotificationBell(), SizedBox(width: 8)],
       ),
       body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
+        onRefresh: () => Future.wait([_load(), feedKey.currentState?.refresh() ?? Future.value()]),
+        // A CustomScrollView, so the feed below can build its cards lazily.
+        child: CustomScrollView(
           controller: widget.scrollController,
           physics: const AlwaysScrollableScrollPhysics(), // pull to refresh works even when short
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          children: [
-            if (offline) ...[const OfflineBanner(), const SizedBox(height: 12)],
-            _sizeSection(),
-            const SizedBox(height: 18),
-            HomeShortcuts(onOpenTryOn: widget.onOpenTryOn),
-            const SizedBox(height: 22),
-            const PromoBanner(),
-            const SizedBox(height: 22),
-            _picksSection(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              sliver: SliverList.list(
+                children: [
+                  if (offline) ...[const OfflineBanner(), const SizedBox(height: 12)],
+                  _sizeSection(),
+                  const SizedBox(height: 18),
+                  HomeShortcuts(onOpenTryOn: widget.onOpenTryOn),
+                  const SizedBox(height: 22),
+                  const PromoBanner(),
+                  const SizedBox(height: 22),
+                  _picksSection(),
+                  const SizedBox(height: 26),
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              sliver: FeedSection(key: feedKey, scrollController: widget.scrollController),
+            ),
           ],
         ),
       ),

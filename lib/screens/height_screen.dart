@@ -119,10 +119,10 @@ class _HeightScreenState extends State<HeightScreen> {
                     child: Column(
                       children: [
                         Text(shown,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 44, fontWeight: FontWeight.w800, color: AppColors.navy)),
                         Text('$other  ·  ${AppStrings.tapToType}',
-                            style: const TextStyle(color: AppColors.textSecondary)),
+                            style: TextStyle(color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -230,7 +230,7 @@ class _TypeHeightDialogState extends State<_TypeHeightDialog> {
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(error!, style: const TextStyle(color: AppColors.error)),
+              child: Text(error!, style: TextStyle(color: AppColors.error)),
             ),
         ],
       ),
