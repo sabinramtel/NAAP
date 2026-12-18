@@ -62,11 +62,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
       body: list == null
           ? const Center(child: CircularProgressIndicator())
           : list.length < 2
-          ? _NeedMoreScans(onScan: () => ScanFlow.start(context))
-          : ValueListenableBuilder<LengthUnit>(
-        valueListenable: UnitStore.instance.unit,
-        builder: (context, unit, _) => _chart(list, unit),
-      ),
+              ? _NeedMoreScans(onScan: () => ScanFlow.start(context))
+              : ValueListenableBuilder<LengthUnit>(
+                  valueListenable: UnitStore.instance.unit,
+                  builder: (context, unit, _) => _chart(list, unit),
+                ),
     );
   }
 

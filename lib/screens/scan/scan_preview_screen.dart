@@ -274,7 +274,7 @@ class _RetakeConfirmSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
+                  const Text(
                     'Retake this photo?',
                     style: TextStyle(
                       color: AppColors.textPrimary,
@@ -283,7 +283,7 @@ class _RetakeConfirmSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  const Text(
                     'The photo will be deleted and the camera will reopen.',
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
                   ),
@@ -308,7 +308,7 @@ class _RetakeConfirmSheet extends StatelessWidget {
                     width: double.infinity,
                     child: TextButton(
                       onPressed: onCancel,
-                      child: Text(
+                      child: const Text(
                         'Cancel',
                         style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
                       ),

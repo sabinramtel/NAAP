@@ -1,8 +1,5 @@
-import 'package:flutter/material.dart';
-
 import '../constants/app_strings.dart';
 import '../models/measurements.dart';
-import '../models/post.dart';
 import '../models/product.dart';
 
 enum Garment { top, jeans, dress }
@@ -67,6 +64,13 @@ class SizeRecommender {
 }
 
 /// US-020: chooses the "Picked for you" row.
+///
+/// Each product gets a score: how many of its style tags the user picked
+/// (Set lookups, O(1) each). Products are sorted by score, then popularity.
+/// Sorting n products is O(n log n); n is small (the catalogue page).
+///
+/// With no styles chosen everything scores 0, so the row becomes the most
+/// popular items (US-014: "Home shows popular items").
 class Picks {
   Picks._();
 
@@ -86,79 +90,8 @@ class Picks {
       final byScore = b.score.compareTo(a.score);
       return byScore != 0 ? byScore : b.product.popularity.compareTo(a.product.popularity);
     });
+    // Matching items come first; others fill the row up to at least [minimum].
     final count = limit < minimum ? minimum : limit;
     return [for (final e in scored.take(count)) e.product];
   }
-}
-
-class SavedItem {
-  final Post post;
-  final bool priceDropped;
-  final int savedPriceNpr;
-  const SavedItem({required this.post, this.priceDropped = false, required this.savedPriceNpr});
-}
-
-class SavedStore {
-  SavedStore._();
-  static final SavedStore instance = SavedStore._();
-  final ValueNotifier<int> revision = ValueNotifier<int>(0);
-  Future<List<SavedItem>> items() async => [];
-}
-
-class FeedStore {
-  FeedStore._();
-  static final FeedStore instance = FeedStore._();
-  final ValueNotifier<int> revision = ValueNotifier<int>(0);
-  bool get hasMore => false;
-  Future<List<Post>> posts() async => [];
-  Future<List<Post>> nextPage({bool fresh = false}) async => [];
-  void reset() {}
-}
-
-class FollowStore {
-  FollowStore._();
-  static final FollowStore instance = FollowStore._();
-  final ValueNotifier<int> revision = ValueNotifier<int>(0);
-  Future<bool> isFollowing(String id) async => false;
-}
-
-class PostScreen extends StatelessWidget {
-  final String postId;
-  const PostScreen({super.key, required this.postId});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Post')));
-}
-
-class ShopProfileScreen extends StatelessWidget {
-  final String shopId;
-  const ShopProfileScreen({super.key, required this.shopId});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Shop')));
-}
-
-Future<void> showCommentsSheet(BuildContext context, dynamic postOrId) async {}
-
-class LikeButton extends StatelessWidget {
-  final dynamic post;
-  const LikeButton({super.key, required this.post});
-  @override
-  Widget build(BuildContext context) => IconButton(icon: const Icon(Icons.favorite_border), onPressed: () {});
-}
-
-Future<bool> reportPost(BuildContext context, dynamic post) async => false;
-
-void showReportSheet(BuildContext context, {required String id, required bool isShop}) {}
-
-class SaveButton extends StatelessWidget {
-  final dynamic post;
-  const SaveButton({super.key, required this.post});
-  @override
-  Widget build(BuildContext context) => IconButton(icon: const Icon(Icons.bookmark_border), onPressed: () {});
-}
-
-class VerifiedBadge extends StatelessWidget {
-  final String? shopId;
-  const VerifiedBadge({super.key, this.shopId});
-  @override
-  Widget build(BuildContext context) => const Icon(Icons.verified, size: 16);
 }
