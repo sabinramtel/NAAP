@@ -67,28 +67,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: list == null
           ? const Center(child: CircularProgressIndicator())
           : list.isEmpty
-              ? Center(child: Text(AppStrings.noNotifications, style: const TextStyle(color: AppColors.textSecondary)))
-              : ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final n = list[i];
-                    return ListTile(
-                      onTap: () => _open(n),
-                      leading: CircleAvatar(
-                        backgroundColor: n.read ? AppColors.background : AppColors.blueSoft,
-                        child: Icon(_icon(n.kind), color: AppColors.blue),
-                      ),
-                      title: Text(n.title,
-                          style: TextStyle(fontWeight: n.read ? FontWeight.w400 : FontWeight.w700, color: AppColors.navy)),
-                      subtitle: Text('${n.body}\n${_ago(n.createdAt)}'),
-                      isThreeLine: true,
-                      trailing: n.read
-                          ? null
-                          : Icon(Icons.circle, size: 10, color: AppColors.blue, semanticLabel: AppStrings.unread),
-                    );
-                  },
-                ),
+          ? Center(child: Text(AppStrings.noNotifications, style: TextStyle(color: AppColors.textSecondary)))
+          : ListView.separated(
+        itemCount: list.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, i) {
+          final n = list[i];
+          return ListTile(
+            onTap: () => _open(n),
+            leading: CircleAvatar(
+              backgroundColor: n.read ? AppColors.background : AppColors.blueSoft,
+              child: Icon(_icon(n.kind), color: AppColors.blue),
+            ),
+            title: Text(n.title,
+                style: TextStyle(fontWeight: n.read ? FontWeight.w400 : FontWeight.w700, color: AppColors.navy)),
+            subtitle: Text('${n.body}\n${_ago(n.createdAt)}'),
+            isThreeLine: true,
+            trailing: n.read
+                ? null
+                : Icon(Icons.circle, size: 10, color: AppColors.blue, semanticLabel: AppStrings.unread),
+          );
+        },
+      ),
     );
   }
 }
