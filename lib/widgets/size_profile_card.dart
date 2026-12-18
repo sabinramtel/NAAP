@@ -41,7 +41,7 @@ class SizeProfileCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [AppColors.navy, AppColors.blue]),
+            gradient: const LinearGradient(colors: [AppColors.brandNavy, AppColors.brandBlue]),
             borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
