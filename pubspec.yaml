@@ -34,6 +34,12 @@ dependencies:
   # Phone angle from the motion sensor (US-032).
   sensors_plus: ^6.0.1
 
+  # Shop picks its size chart as a CSV file (US-065).
+  file_picker: ">=8.0.0 <11.0.0"
+  # Reads a photo of a printed size chart on the phone, nothing uploaded (US-065).
+  # Loose range so pub picks the one that shares google_mlkit_commons with pose detection.
+  google_mlkit_text_recognition: ">=0.13.0 <1.0.0"
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
