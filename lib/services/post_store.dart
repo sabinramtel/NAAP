@@ -56,6 +56,18 @@ class PostStore {
     return (posts, docs.length < pageSize ? null : docs.last as Object);
   }
 
+  /// US-018: how many of a shop's posts the Profile grid shows.
+  static const int profileGridLimit = 24;
+
+  /// US-018: a shop's newest published posts for the Profile grid. One
+  /// Firestore query with a limit, cache first through FirebaseRepo, so it
+  /// reads at most [profileGridLimit] documents: O(limit) time and memory.
+  /// Each post is kept in the Map, so opening it from the grid costs nothing.
+  Future<List<Post>> published(String shopId, {bool fresh = false}) async {
+    final docs = await PostRepo.instance.byShop(shopId, pageSize: profileGridLimit, fresh: fresh);
+    return [for (final d in docs) remember(Post.fromJson(d.id, d.data()))]; // O(limit)
+  }
+
   /// Saves the post as a draft with its photos. Nothing shows to shoppers.
   void saveDraft(Post post, List<String> photos) {
     PostRepo.instance.saveDraft(post.id, _withCover(post, photos).toJson(), photos);
