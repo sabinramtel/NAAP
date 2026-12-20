@@ -17,10 +17,17 @@ class FollowRepo {
   CollectionReference<Map<String, dynamic>>? get _mine => FirebaseRepo.userDoc()?.collection('following');
 
   /// Every shop I follow, newest first, as {id, shopName, since}.
-  Future<List<Map<String, dynamic>>> list() async {
+  /// [fresh] asks the server, for pull down to refresh on Profile (US-018).
+  /// A fresh read that comes back empty may just mean the phone is offline,
+  /// so it checks the phone's copy before trusting it. After a server answer
+  /// that copy is up to date too, so a list that really is empty stays empty.
+  /// One query either way: O(shops I follow).
+  Future<List<Map<String, dynamic>>> list({bool fresh = false}) async {
     final col = _mine;
     if (col == null) return [];
-    final docs = await FirebaseRepo.query(col.orderBy('since', descending: true), key: col.path);
+    final q = col.orderBy('since', descending: true);
+    var docs = await FirebaseRepo.query(q, key: col.path, fresh: fresh);
+    if (fresh && docs.isEmpty) docs = await FirebaseRepo.query(q, key: col.path);
     return [for (final d in docs) {...d.data(), 'id': d.id}];
   }
 
