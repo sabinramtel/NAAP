@@ -1,13 +1,5 @@
+import '../models/size_chart.dart';
 import 'size_recommender.dart';
-
-class SizeChartRow {
-  final String size;
-  final double? chest;
-  final double? waist;
-  final double? hip;
-
-  const SizeChartRow({required this.size, this.chest, this.waist, this.hip});
-}
 
 /// What came out of reading a size chart (US-065).
 class ChartReadResult {
@@ -32,10 +24,10 @@ class SizeChartCsv {
 
   /// The columns a chart for this kind of clothing must have.
   static List<String> requiredColumns(Garment garment) => switch (garment) {
-    Garment.top => const ['size', 'chest'],
-    Garment.jeans => const ['size', 'waist'],
-    Garment.dress => const ['size', 'hip'],
-  };
+        Garment.top => const ['size', 'chest'],
+        Garment.jeans => const ['size', 'waist'],
+        Garment.dress => const ['size', 'hip'],
+      };
 
   /// Other names shops use for the same columns.
   static const Map<String, String> _aliases = {
