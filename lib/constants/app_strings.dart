@@ -804,6 +804,27 @@ class AppStrings {
   static String get openPost => _t("Open post", "पोस्ट खोल्नुहोस्");
   static String reportedShop(String name) => _t("Shop reported: $name", "रिपोर्ट गरिएको पसल: $name");
   static String reportCount(int n) => n == 1 ? _t("1 report", "१ रिपोर्ट") : _t("$n reports", "$n रिपोर्ट");
+
+  // US-018: the Instagram-style Profile tab and the Settings screen
+  static String get settings => _t("Settings", "सेटिङ");
+  static String get posts => _t("Posts", "पोस्ट");
+  static String get followers => _t("Followers", "फलोअर");
+  static String get yourShop => _t("Your shop", "तपाईंको पसल");
+  static String get pendingApproval => _t("Pending approval", "स्वीकृति बाँकी");
+  static String get shareProfile => _t("Share profile", "प्रोफाइल सेयर गर्नुहोस्");
+
+  /// What Share profile copies. There is no profile link yet, only post links.
+  static String shareProfileText(String name) => _t("$name on NAAP", "नापमा $name");
+
+  /// What a screen reader says for the Sell on NAAP card on Profile.
+  static String sellCardSemantics(String title, String help) => "$title. $help";
+  static String get profileNoPosts => _t("No posts yet", "अहिलेसम्म कुनै पोस्ट छैन");
+  static String get profileNoPostsHelp => _t("Your shop's posts show here", "तपाईंको पसलका पोस्ट यहाँ देखिन्छन्");
+  static String get profileNothingSavedHelp =>
+      _t("Tap the heart on a post to keep it here", "पोस्टको मुटु थिचेर यहाँ राख्नुहोस्");
+
+  /// What a screen reader says for one number on the profile, e.g. "1234 Followers".
+  static String profileStat(int n, String label) => _t("$n $label", "$label $n");
   static String reasonName(String reason) {
     switch (reason) {
       case 'fakeShop':

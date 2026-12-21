@@ -27,10 +27,16 @@ class SavedStore {
   final List<String> _order = []; // newest first
   Future<void>? _loading;
 
-  Future<void> load() => _loading ??= _fetch();
+  /// Loads the saved ids once per session; later calls reuse them.
+  /// [fresh] reads them again from the server (US-018 pull down to refresh).
+  Future<void> load({bool fresh = false}) {
+    if (fresh) return _loading = _fetch(fresh: true);
+    return _loading ??= _fetch();
+  }
 
-  Future<void> _fetch() async {
-    final rows = await SavedRepo.instance.list();
+  Future<void> _fetch({bool fresh = false}) async {
+    final rows = await SavedRepo.instance.list(fresh: fresh);
+    final before = List.of(_order);
     _savedPrice.clear();
     _order.clear();
     for (final r in rows) {
@@ -38,6 +44,9 @@ class SavedStore {
       _savedPrice[id] = (r['priceNpr'] as num?)?.toInt() ?? 0;
       _order.add(id);
     }
+    // A fresh read can bring a save from another phone, so the hearts
+    // update. Only when something changed: O(saved items).
+    if (fresh && !listEquals(before, _order)) revision.value++;
   }
 
   bool isSaved(String postId) => _savedPrice.containsKey(postId);
@@ -62,10 +71,15 @@ class SavedStore {
   /// Every saved item with its current post (US-056). The posts are read at
   /// the same time, not one after another, and come from memory when the
   /// feed already loaded them. A post that was deleted is skipped.
-  Future<List<SavedItem>> items() async {
-    await load();
+  /// [fresh] reads the saved ids and every saved post again from the server
+  /// (US-018 pull down to refresh), so prices, stock and covers are current.
+  /// That is one read per saved item, all at once: O(saved items) reads, and
+  /// the wait is the slowest one, not the sum. Offline, each post falls back
+  /// to the phone's copy.
+  Future<List<SavedItem>> items({bool fresh = false}) async {
+    await load(fresh: fresh);
     final ids = List.of(_order);
-    final posts = await Future.wait([for (final id in ids) PostStore.instance.byId(id)]);
+    final posts = await Future.wait([for (final id in ids) PostStore.instance.byId(id, fresh: fresh)]);
     return [
       for (var i = 0; i < ids.length; i++)
         if (posts[i] != null) SavedItem(posts[i]!, _savedPrice[ids[i]] ?? posts[i]!.priceNpr),
