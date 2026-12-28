@@ -21,8 +21,12 @@ class MeasurementStore {
 
   Future<String> _owner(String email) => FamilyStore.instance.ownerId(email);
 
-  Future<Measurements?> load(String email) async {
-    final json = await MeasurementRepo.instance.read(await _owner(email));
+  Future<Measurements?> load(String email) async => loadFor(await _owner(email));
+
+  /// US-018: one person's measurements, whoever is being shopped for now.
+  /// [owner] is FamilyStore.me or a member id. One document: O(1).
+  Future<Measurements?> loadFor(String owner) async {
+    final json = await MeasurementRepo.instance.read(owner);
     return json == null ? null : Measurements.fromJson(json);
   }
 

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_radius.dart';
+import '../../constants/app_spacing.dart';
 import '../../constants/app_strings.dart';
 
 /// Shows the captured photo for review before it is sent to processing (US-033).
@@ -43,7 +45,7 @@ class ScanPreviewScreen extends StatefulWidget {
 class _ScanPreviewScreenState extends State<ScanPreviewScreen> {
   bool _confirmingRetake = false;
 
-  String get _stepLabel => widget.isFront ? 'Front photo' : 'Side photo';
+  String get _stepLabel => widget.isFront ? AppStrings.frontPhoto : AppStrings.sidePhoto;
 
   // ── Retake flow (US-033 AC1 & AC2) ───────────────────────────────────────
 
@@ -202,15 +204,13 @@ class _BottomBar extends StatelessWidget {
           Expanded(
             child: OutlinedButton(
               onPressed: onRetake,
+              // Always on the dark camera background, so white in both modes.
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 side: const BorderSide(color: Colors.white54),
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
-              child: const Text('Retake', style: TextStyle(fontSize: 16)),
+              child: Text(AppStrings.retake, style: const TextStyle(fontSize: 16)),
             ),
           ),
           const SizedBox(width: 16),
@@ -219,13 +219,10 @@ class _BottomBar extends StatelessWidget {
               onPressed: onUse,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.blue,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onBlue,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
-              child: const Text('Use photo', style: TextStyle(fontSize: 16)),
+              child: Text(AppStrings.usePhoto, style: const TextStyle(fontSize: 16)),
             ),
           ),
         ],
@@ -253,11 +250,9 @@ class _RetakeConfirmSheet extends StatelessWidget {
             onTap: () {}, // absorb taps inside sheet
             child: Container(
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 36),
+              // US-060: the card colour, so dark mode has no white sheet.
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.sheetTop),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xxl),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,39 +263,28 @@ class _RetakeConfirmSheet extends StatelessWidget {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppColors.border,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
                   const SizedBox(height: 20),
+                  Text(AppStrings.retakeThisPhoto, style: Theme.of(context).textTheme.titleLarge),
+                  AppSpacing.gapXs,
                   Text(
-                    'Retake this photo?',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    AppStrings.retakeThisPhotoBody,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'The photo will be deleted and the camera will reopen.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                  ),
-                  const SizedBox(height: 24),
+                  AppSpacing.gapXl,
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: onConfirm,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.error,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        foregroundColor: AppColors.background,
                       ),
-                      child: const Text('Yes, retake', style: TextStyle(fontSize: 16)),
+                      child: Text(AppStrings.yesRetake),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -308,10 +292,7 @@ class _RetakeConfirmSheet extends StatelessWidget {
                     width: double.infinity,
                     child: TextButton(
                       onPressed: onCancel,
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
-                      ),
+                      child: Text(AppStrings.cancel, style: TextStyle(color: AppColors.textSecondary)),
                     ),
                   ),
                 ],

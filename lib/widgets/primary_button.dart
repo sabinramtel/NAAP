@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 
 /// Full-width button. Shows a spinner and ignores taps while [loading] is true,
 /// so a slow network can't create two accounts from a double tap.
+///
+/// US-060: the shape, colours and text come from the theme (a filled pill for
+/// the main action, an outlined pill for the second), so every screen matches.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -18,34 +22,35 @@ class PrimaryButton extends StatelessWidget {
     this.outlined = false,
   });
 
+  static const double height = 52;
+
   @override
   Widget build(BuildContext context) {
     final child = loading
-        ? const SizedBox(
-            width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-        : Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600));
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-    return SizedBox(
-      height: 54,
-      width: double.infinity,
+        ? SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+                strokeWidth: 2.5, color: outlined ? AppColors.blue : AppColors.onBlue),
+          )
+        : Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis);
+    final onTap = loading ? null : onPressed;
+    // At least [height] tall, and taller when big text needs it.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: height, minWidth: double.infinity),
       child: outlined
           ? OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.navy,
-                side: BorderSide(color: AppColors.border),
-                shape: shape,
-              ),
-              onPressed: loading ? null : onPressed,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.all(AppSpacing.sm)),
+              onPressed: onTap,
               child: child,
             )
-          : ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.blue,
-                foregroundColor: AppColors.onBlue,
-                disabledBackgroundColor: AppColors.blue.withValues(alpha: 0.5),
-                shape: shape,
+          : FilledButton(
+              style: FilledButton.styleFrom(
+                disabledBackgroundColor: AppColors.blue.withValues(alpha: 0.45),
+                disabledForegroundColor: AppColors.onBlue,
+                padding: const EdgeInsets.all(AppSpacing.sm),
               ),
-              onPressed: loading ? null : onPressed,
+              onPressed: onTap,
               child: child,
             ),
     );

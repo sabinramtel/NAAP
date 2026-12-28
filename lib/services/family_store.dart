@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/family_member.dart';
 import '../repo/family_repo.dart';
+import '../repo/firebase_repo.dart';
 import 'measurement_store.dart';
 import 'scan_history_store.dart';
 
@@ -31,6 +32,13 @@ class FamilyStore {
     list.sort((a, b) => a.id.compareTo(b.id)); // ids are creation times, so oldest first
     return list;
   }
+
+  /// US-018 pull down to refresh: asks the server for every person under the
+  /// account (me and the family), measurements included, in one query. That
+  /// updates the phone's copy, so the normal reads after it are current.
+  /// Reads only. O(people).
+  Future<void> refresh() =>
+      FirebaseRepo.query(FirebaseRepo.userDoc()?.collection('people'), key: 'people/refresh', fresh: true);
 
   Future<FamilyMember> add(String email, {required String name, required Relation relation, required int heightCm}) async {
     final member = FamilyMember(

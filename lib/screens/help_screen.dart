@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../data/help_questions.dart';
 import '../repo/team_repo.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/ui/state_view.dart';
+import 'home_guide_screen.dart';
 
 /// US-023: common questions with search, and a feedback form.
 /// The Send button stays disabled until something is typed.
+/// US-060: theme fields and type, the shared empty state when no question
+/// matches, and Replay guide opens the real Home guide (US-027) again; a
+/// leftover placeholder dialog with English-only text used to hide it.
 class HelpScreen extends StatefulWidget {
   const HelpScreen({super.key});
 
@@ -41,85 +47,59 @@ class _HelpScreenState extends State<HelpScreen> {
     super.dispose();
   }
 
-  InputDecoration _box(String hint, {Widget? prefix}) => InputDecoration(
-    hintText: hint,
-    prefixIcon: prefix,
-    filled: true,
-    fillColor: AppColors.card,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.helpAndFeedback)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.xxl),
         children: [
-          Text(AppStrings.commonQuestions,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
-          const SizedBox(height: 10),
+          Text(AppStrings.commonQuestions, style: type.titleLarge),
+          AppSpacing.gapSm,
           TextField(
             controller: searchController,
+            textInputAction: TextInputAction.search,
             onChanged: (text) => setState(() => shown = HelpQuestions.search(text)),
-            decoration: _box(AppStrings.searchHelp, prefix: const Icon(Icons.search)),
+            decoration: InputDecoration(hintText: AppStrings.searchHelp, prefixIcon: const Icon(Icons.search)),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.gapXs,
           if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(AppStrings.noHelpMatch, style: TextStyle(color: AppColors.textSecondary)),
-            ),
+            StateView(icon: Icons.search_off, title: AppStrings.noHelpMatchTitle, message: AppStrings.noHelpMatch),
+          // A short fixed list (under 20 questions), so building them all is fine: O(questions).
           for (final h in shown)
             ExpansionTile(
-              tilePadding: const EdgeInsets.symmetric(horizontal: 4),
-              childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+              childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.xxs, 0, AppSpacing.xxs, AppSpacing.sm),
               expandedAlignment: Alignment.centerLeft,
-              title: Text(h.question, style: const TextStyle(fontWeight: FontWeight.w600)),
-              children: [Text(h.answer, style: TextStyle(color: AppColors.textSecondary, height: 1.4))],
+              shape: const Border(),
+              title: Text(h.question, style: type.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+              children: [Text(h.answer, style: type.bodyMedium?.copyWith(color: AppColors.textSecondary))],
             ),
-          const SizedBox(height: 8),
+          AppSpacing.gapXs,
           TextButton.icon(
             onPressed: () => HomeGuideScreen.show(context),
             icon: const Icon(Icons.slideshow_outlined),
             label: Text(AppStrings.replayGuide),
           ),
-          const SizedBox(height: 20),
-          Text(AppStrings.sendFeedback,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
-          const SizedBox(height: 10),
+          AppSpacing.gapLg,
+          Text(AppStrings.sendFeedback, style: type.titleLarge),
+          AppSpacing.gapSm,
           TextField(
             controller: feedbackController,
             minLines: 4,
             maxLines: 8,
             maxLength: 1000,
             onChanged: (_) => setState(() {}), // turns Send on and off
-            decoration: _box(AppStrings.feedbackHint),
+            decoration: InputDecoration(hintText: AppStrings.feedbackHint),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.gapXs,
           PrimaryButton(
             label: AppStrings.send,
             loading: sending,
             onPressed: feedbackController.text.trim().isEmpty ? null : _send,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class HomeGuideScreen {
-  static void show(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Guide'),
-        content: const Text('App guide and instructions.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
       ),
     );
   }

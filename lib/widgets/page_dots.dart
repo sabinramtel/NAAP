@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_motion.dart';
 import '../constants/app_strings.dart';
 
 /// Page dots: the current one stretches into a pill. Used by the welcome
@@ -20,7 +21,7 @@ class PageDots extends StatelessWidget {
         children: List.generate(count, (i) {
           final active = i == current;
           return AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: AppMotion.of(context, AppMotion.normal), // US-060: none with fewer animations
             margin: const EdgeInsets.symmetric(horizontal: 3),
             width: active ? 24 : 8,
             height: 8,

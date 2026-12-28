@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_strings.dart';
 import '../../models/scan_record.dart';
 import '../../services/scan_history_store.dart';
+import '../../utils/profile_helpers.dart';
+import '../../widgets/ui/skeleton.dart';
+import '../../widgets/ui/state_view.dart';
 
 /// Shows all past body scans for the signed-in user (US-036).
 ///
@@ -11,6 +15,9 @@ import '../../services/scan_history_store.dart';
 ///  AC2  Earlier scan kept with its date.
 ///  AC3  Two or more scans → cm change shown between newest and each older one.
 ///  AC4  Delete a scan → permanent removal with confirmation.
+///
+/// US-060: theme app bar, shimmer rows on the first load, pull to refresh,
+/// the shared empty state, and every label in English and Nepali.
 ///
 /// [email] is the account email, passed from the parent (Profile tab).
 class ScanHistoryScreen extends StatefulWidget {
@@ -66,27 +73,21 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.card,
-        elevation: 0,
-        foregroundColor: AppColors.textPrimary,
-        title: Text(
-          'Scan history',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-            color: AppColors.textPrimary,
-          ),
-        ),
-      ),
+      appBar: AppBar(title: Text(AppStrings.scanHistory)),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: AppColors.blue))
+          ? ListView.builder(itemCount: 4, itemBuilder: (_, __) => const Skeleton.listTile())
           : _records.isEmpty
-              ? const _EmptyState()
-              : _HistoryList(
-                  records: _records,
-                  onDelete: _confirmDelete,
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: StateView(icon: Icons.history, title: AppStrings.noScansTitle, message: AppStrings.noScansBody),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _HistoryList(
+                    records: _records,
+                    onDelete: _confirmDelete,
+                  ),
                 ),
     );
   }
@@ -102,7 +103,9 @@ class _HistoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Built lazily: O(cards on screen), not O(scans).
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(), // pull to refresh even with one scan
       padding: const EdgeInsets.all(16),
       itemCount: records.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -173,7 +176,7 @@ class _ScanCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Current',
+                            AppStrings.currentScan,
                             style: TextStyle(
                               color: AppColors.blue,
                               fontSize: 11,
@@ -203,7 +206,7 @@ class _ScanCard extends StatelessWidget {
                 if (!isCurrent)
                   IconButton(
                     icon: Icon(Icons.delete_outline, color: AppColors.error),
-                    tooltip: 'Delete scan',
+                    tooltip: AppStrings.deleteScan,
                     onPressed: onDelete,
                   ),
               ],
@@ -217,12 +220,12 @@ class _ScanCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               children: [
-                _MeasRow('Chest', m.chest, d?.chest),
-                _MeasRow('Waist', m.waist, d?.waist),
-                _MeasRow('Hip', m.hip, d?.hip),
-                _MeasRow('Shoulder', m.shoulder, d?.shoulder),
-                _MeasRow('Inseam', m.inseam, d?.inseam),
-                _MeasRow('Sleeve', m.sleeve, d?.sleeve),
+                _MeasRow(AppStrings.chest, m.chest, d?.chest),
+                _MeasRow(AppStrings.waist, m.waist, d?.waist),
+                _MeasRow(AppStrings.hip, m.hip, d?.hip),
+                _MeasRow(AppStrings.shoulder, m.shoulder, d?.shoulder),
+                _MeasRow(AppStrings.inseam, m.inseam, d?.inseam),
+                _MeasRow(AppStrings.sleeve, m.sleeve, d?.sleeve),
               ],
             ),
           ),
@@ -231,13 +234,8 @@ class _ScanCard extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime dt) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
-  }
+  /// The app's shared date format, so month names follow the language.
+  String _formatDate(DateTime dt) => ProfileHelpers.formatDate(dt);
 
   String _formatTime(DateTime dt) {
     final h = dt.hour.toString().padLeft(2, '0');
@@ -308,42 +306,6 @@ class _MeasRow extends StatelessWidget {
   }
 }
 
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.history, size: 64, color: Colors.grey.shade300),
-            const SizedBox(height: 16),
-            Text(
-              'No scans yet',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Complete your first body scan and your history will appear here.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ── Delete confirm dialog (US-036 AC4) ────────────────────────────────────────
 
 class _DeleteConfirmDialog extends StatelessWidget {
@@ -353,26 +315,20 @@ class _DeleteConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Delete this scan?'),
-      content: const Text(
-        'This scan will be removed permanently and cannot be recovered.',
-      ),
+      title: Text(AppStrings.deleteScanTitle),
+      content: Text(AppStrings.deleteScanBody),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: Text('Cancel',
-              style: TextStyle(color: AppColors.textSecondary)),
+          child: Text(AppStrings.cancel, style: TextStyle(color: AppColors.textSecondary)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, true),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.error,
-            foregroundColor: Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            foregroundColor: AppColors.background,
           ),
-          child: const Text('Delete'),
+          child: Text(AppStrings.delete),
         ),
       ],
     );

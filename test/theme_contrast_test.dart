@@ -18,7 +18,14 @@ void main() {
   for (final appearance in [AppAppearance.light, AppAppearance.dark]) {
     test('US-060 AC3: text meets WCAG AA (4.5 to 1) in ${appearance.name} mode', () {
       ThemeController.instance.value = appearance;
-      final texts = [AppColors.navy, AppColors.textPrimary, AppColors.textSecondary, AppColors.blue, AppColors.error];
+      final texts = [
+        AppColors.navy,
+        AppColors.textPrimary,
+        AppColors.textSecondary,
+        AppColors.blue,
+        AppColors.error,
+        AppColors.success, // US-060: scan history shows changes in green
+      ];
       final backgrounds = [AppColors.background, AppColors.card];
       for (final t in texts) {
         for (final b in backgrounds) {
@@ -26,6 +33,10 @@ void main() {
         }
       }
       expect(contrast(AppColors.onBlue, AppColors.blue), greaterThanOrEqualTo(4.5));
+      // US-060: snack bars use the page colours the other way round.
+      expect(contrast(AppColors.background, AppColors.navy), greaterThanOrEqualTo(4.5));
+      // Text on the error-coloured Delete and Yes, retake buttons.
+      expect(contrast(AppColors.background, AppColors.error), greaterThanOrEqualTo(4.5));
     });
   }
 }

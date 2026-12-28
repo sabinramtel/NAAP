@@ -11,9 +11,10 @@ import 'primary_button.dart';
 Future<void> showLogoutSheet(BuildContext context) async {
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    // US-060: the theme's rounded top and the same drag handle as every other sheet.
+    showDragHandle: true,
     builder: (sheetContext) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

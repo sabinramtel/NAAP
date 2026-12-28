@@ -101,11 +101,16 @@ class _HeightRulerState extends State<HeightRuler> {
                           color: major ? AppColors.textSecondary : AppColors.border,
                         ),
                         const SizedBox(height: 6),
+                        // A fixed height: inside a Column an OverflowBox gets
+                        // unbounded height and would try to be infinitely tall.
                         if (cm % 10 == 0)
-                          OverflowBox(
-                            maxWidth: 40,
-                            child: Text('$cm',
-                                style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                          SizedBox(
+                            height: 16,
+                            child: OverflowBox(
+                              maxWidth: 40,
+                              child: Text('$cm',
+                                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                            ),
                           ),
                       ],
                     );

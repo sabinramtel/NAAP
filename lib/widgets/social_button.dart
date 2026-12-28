@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 
 /// "Continue with Google" button, same idea as SocialMediaCard in the class project.
+///
+/// US-060: the theme's outlined pill, at least 52 px tall and taller when big
+/// text needs it, with the label wrapping to a second line instead of running
+/// off the button.
 class SocialButton extends StatelessWidget {
   final String label;
   final String image;
@@ -12,23 +17,22 @@ class SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 54,
-      width: double.infinity,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52, minWidth: double.infinity),
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.navy,
           backgroundColor: AppColors.card,
-          side: BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
         ),
         onPressed: onPressed,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset(image, width: 22, height: 22),
-            const SizedBox(width: 10),
-            Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            AppSpacing.gapSm,
+            Flexible(
+              child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
       ),

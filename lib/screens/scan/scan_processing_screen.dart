@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_radius.dart';
+import '../../constants/app_spacing.dart';
 import '../../constants/app_strings.dart';
 import '../../models/body_landmarks.dart';
 import '../../models/measurements.dart';
@@ -12,6 +14,7 @@ import '../../services/pose_service.dart';
 import '../../services/scan_history_store.dart';
 import '../../utils/measurement_estimator.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/ui/success_check.dart';
 import 'scan_camera_screen.dart';
 import 'scan_result_screen.dart';
 
@@ -120,7 +123,8 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
   Future<void> _retake() async {
     await _deletePhotos();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ScanCameraScreen(heightCm: widget.heightCm)));
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute(builder: (_) => ScanCameraScreen(heightCm: widget.heightCm)));
   }
 
   String _label(ScanStep s) => switch (s) {
@@ -131,42 +135,42 @@ class _ScanProcessingScreenState extends State<ScanProcessingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.bodyScan), automaticallyImplyLeading: error != null),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(error == null ? AppStrings.processingTitle : AppStrings.scanFailed,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 24),
+              Text(error == null ? AppStrings.processingTitle : AppStrings.scanFailed, style: type.headlineSmall),
+              AppSpacing.gapXl,
               for (final s in ScanStep.values)
                 Semantics(
                   liveRegion: s == step,
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
+                    // US-060: each finished step draws its own tick.
                     leading: done.contains(s)
-                        ? Icon(Icons.check_circle, color: AppColors.success, size: 28)
+                        ? SuccessCheck(size: 28, semanticLabel: AppStrings.done)
                         : s == step && error == null
                             ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3))
                             : Icon(Icons.radio_button_unchecked, color: AppColors.border, size: 28),
                     title: Text(_label(s),
-                        style: TextStyle(
-                          fontSize: 17,
+                        style: type.titleMedium?.copyWith(
                           fontWeight: s == step ? FontWeight.w700 : FontWeight.w500,
                           color: done.contains(s) || s == step ? AppColors.textPrimary : AppColors.textSecondary,
                         )),
                   ),
                 ),
               if (error != null) ...[
-                const SizedBox(height: 16),
+                AppSpacing.gapMd,
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppRadius.mdAll,
                   ),
                   child: Text(error!, style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
                 ),

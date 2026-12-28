@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/app_colors.dart';
+import '../../constants/app_spacing.dart';
 import '../../constants/app_strings.dart';
 import '../../models/post.dart';
 import '../../services/feed_store.dart';
 import '../../services/follow_store.dart';
+import '../ui/skeleton.dart';
+import '../ui/state_view.dart';
 import 'post_card.dart';
 
 /// US-052: the feed at the bottom of Home. It loads 10 posts, then the next
@@ -13,6 +15,9 @@ import 'post_card.dart';
 ///
 /// It is a sliver: cards are built only as they scroll into view, so a long
 /// feed doesn't keep hundreds of cards in memory.
+///
+/// US-060: the first page shows two shimmer cards instead of a spinner, and
+/// an empty feed uses the shared StateView.
 class FeedSection extends StatefulWidget {
   final ScrollController scrollController;
 
@@ -78,9 +83,8 @@ class FeedSectionState extends State<FeedSection> {
       itemBuilder: (context, i) {
         if (i == 0) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(AppStrings.fromShops,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy)),
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(AppStrings.fromShops, style: Theme.of(context).textTheme.titleLarge),
           );
         }
         if (i <= posts.length) {
@@ -92,16 +96,15 @@ class FeedSectionState extends State<FeedSection> {
           );
         }
         if (loading) {
-          return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+          // First page: the shape of two posts. Later pages: a small spinner.
+          if (posts.isEmpty) return const Column(children: [Skeleton.feedCard(), Skeleton.feedCard()]);
+          return const Padding(
+              padding: EdgeInsets.all(AppSpacing.md), child: Center(child: CircularProgressIndicator()));
         }
         if (posts.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(AppStrings.noPostsYet,
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-          );
+          return StateView(icon: Icons.storefront_outlined, title: AppStrings.profileNoPosts);
         }
-        return const SizedBox(height: 8);
+        return AppSpacing.gapXs;
       },
     );
   }
