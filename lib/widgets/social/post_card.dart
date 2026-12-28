@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
+import '../../services/size_advice.dart';
+import '../../services/size_chart_store.dart';
 import '../../models/post.dart';
 import '../../screens/post_screen.dart';
 import '../../screens/shop/shop_profile_screen.dart';
-import '../../utils/pick.dart';
 import '../../utils/share_post.dart';
 import 'comments_sheet.dart';
 import 'like_button.dart';
