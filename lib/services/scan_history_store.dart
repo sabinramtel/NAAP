@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/measurements.dart';
 import '../models/scan_record.dart';
+import '../repo/firebase_repo.dart';
 import '../repo/scan_repo.dart';
 import 'family_store.dart';
 import 'measurement_store.dart';
@@ -30,6 +31,14 @@ class ScanHistoryStore {
   Future<List<ScanRecord>> loadAll(String email) async {
     final list = await ScanRepo.instance.list(await _owner(email));
     return [for (final json in list) ScanRecord.fromJson(json)];
+  }
+
+  /// US-018 pull down to refresh: asks the server for the scans of whoever is
+  /// chosen now, which updates the phone's copy that [loadAll] reads.
+  /// Reads only. O(scans).
+  Future<void> refresh(String email) async {
+    final scans = FirebaseRepo.person(await _owner(email))?.collection('scans');
+    await FirebaseRepo.query(scans, key: scans?.path ?? '', fresh: true);
   }
 
   /// Saves a new scan and makes it the current measurement (US-036 AC1).
