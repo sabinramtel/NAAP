@@ -45,7 +45,8 @@ class CameraChecksPanel extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(check.passed ? check.label : check.failMessage,
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                          // US-060: 15 px so the guidance reads from a few steps away.
+                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),

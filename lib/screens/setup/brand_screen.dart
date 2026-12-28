@@ -187,7 +187,7 @@ class SetupStepScaffold extends StatelessWidget {
               child: FilledButton(
                 onPressed: loading ? null : onContinue,
                 child: loading
-                    ? const CircularProgressIndicator(color: Colors.white)
+                    ? CircularProgressIndicator(color: AppColors.onBlue)
                     : Text(buttonLabel ?? AppStrings.continueText),
               ),
             ),

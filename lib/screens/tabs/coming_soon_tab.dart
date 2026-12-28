@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
+import '../../widgets/ui/state_view.dart';
 
-/// US-018: Explore, Try-On and Saved are built in later sprints. Each tab still
+/// US-018: Explore and Try-On are built in later sprints. Each tab still
 /// exists, scrolls, and has its own controller so "tap again to go to the top" works.
+/// US-060: the shared StateView, and its own storage key so the tab keeps
+/// its scroll position.
 class ComingSoonTab extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -15,16 +17,17 @@ class ComingSoonTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
+      body: CustomScrollView(
+        key: PageStorageKey<String>('coming-soon-$title'),
         controller: scrollController,
-        padding: const EdgeInsets.all(24),
-        children: [
-          const SizedBox(height: 80),
-          Icon(icon, size: 72, color: AppColors.blue),
-          const SizedBox(height: 16),
-          Text(AppStrings.comingSoon,
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+        slivers: [
+          SliverAppBar.large(title: Text(title)),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: StateView(icon: icon, title: AppStrings.comingSoonTitle, message: AppStrings.comingSoon),
+            ),
+          ),
         ],
       ),
     );

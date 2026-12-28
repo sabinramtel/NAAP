@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_motion.dart';
 
 /// A tappable option card with a radio mark, for single-choice setup steps
 /// (language in US-016, fit in US-013). Selected cards get a blue border.
@@ -29,7 +30,7 @@ class ChoiceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: AppMotion.of(context, AppMotion.fast), // US-060: none with fewer animations
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: selected ? AppColors.blueSoft : AppColors.card,

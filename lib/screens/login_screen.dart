@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../services/auth_service.dart';
 import '../utils/validators.dart';
@@ -15,6 +16,8 @@ import 'sign_up_screen.dart';
 
 /// US-003: log in with email and password. Wrong details show one general message,
 /// and 5 wrong tries in a row pause logins for 5 minutes (see LoginGuard).
+/// US-060: theme type and spacing, Next and Done on the keyboard (Done logs
+/// in), autofill for saved passwords, and the error read out at once.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -69,63 +72,72 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xxl, AppSpacing.screen, AppSpacing.xl),
           child: Form(
             key: formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(child: NaapLogo(size: 64)),
-                const SizedBox(height: 20),
-                Text(AppStrings.welcomeBack,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                const SizedBox(height: 6),
-                Text(AppStrings.logInToSee,
-                    textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(height: 28),
-                AppTextField(
-                  controller: emailController,
-                  label: AppStrings.email,
-                  icon: Icons.mail_outline,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: Validators.email,
-                ),
-                const SizedBox(height: 14),
-                AppTextField(
-                  controller: passController,
-                  label: AppStrings.password,
-                  icon: Icons.lock_outline,
-                  isPassword: true,
-                  validator: (v) => Validators.notEmpty(v, AppStrings.enterPassword),
-                ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10, left: 4),
-                    child: Text(error!, style: TextStyle(color: AppColors.error)),
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: NaapLogo(size: 64)),
+                  AppSpacing.gapLg,
+                  Text(AppStrings.welcomeBack, textAlign: TextAlign.center, style: type.headlineLarge),
+                  AppSpacing.gapXs,
+                  Text(AppStrings.logInToSee,
+                      textAlign: TextAlign.center, style: type.bodyLarge?.copyWith(color: AppColors.textSecondary)),
+                  AppSpacing.gapXxl,
+                  AppTextField(
+                    controller: emailController,
+                    label: AppStrings.email,
+                    icon: Icons.mail_outline,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    validator: Validators.email,
                   ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                    child: Text(AppStrings.forgotPassword),
+                  AppSpacing.gapMd,
+                  AppTextField(
+                    controller: passController,
+                    label: AppStrings.password,
+                    icon: Icons.lock_outline,
+                    isPassword: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    onSubmitted: (_) => _logIn(),
+                    validator: (v) => Validators.notEmpty(v, AppStrings.enterPassword),
                   ),
-                ),
-                const SizedBox(height: 8),
-                PrimaryButton(label: AppStrings.logIn, loading: loading, onPressed: _logIn),
-                const SizedBox(height: 14),
-                SocialButton(label: AppStrings.continueWithGoogle, image: googleImage, onPressed: _google),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Navigator.of(context)
-                      .pushReplacement(MaterialPageRoute(builder: (_) => const SignUpScreen())),
-                  child: Text(AppStrings.noAccount),
-                ),
-              ],
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs, left: AppSpacing.xxs),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(error!, style: type.bodyMedium?.copyWith(color: AppColors.error)),
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () =>
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                      child: Text(AppStrings.forgotPassword),
+                    ),
+                  ),
+                  AppSpacing.gapXs,
+                  PrimaryButton(label: AppStrings.logIn, loading: loading, onPressed: _logIn),
+                  AppSpacing.gapMd,
+                  SocialButton(label: AppStrings.continueWithGoogle, image: googleImage, onPressed: _google),
+                  AppSpacing.gapXs,
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SignUpScreen())),
+                    child: Text(AppStrings.noAccount, textAlign: TextAlign.center),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -58,7 +58,7 @@ class ScanTipsScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                              Text(title, style: Theme.of(context).textTheme.titleMedium),
                               const SizedBox(height: 4),
                               Text(body, style: TextStyle(color: AppColors.textSecondary)),
                             ],

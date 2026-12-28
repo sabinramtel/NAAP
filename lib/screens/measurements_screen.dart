@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_radius.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../models/body_measure.dart';
 import '../models/family_member.dart';
@@ -18,6 +20,8 @@ import '../widgets/measure/measure_info_sheet.dart';
 import '../widgets/measure/tailor_share_sheet.dart';
 import '../widgets/measure/unit_toggle.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/ui/skeleton.dart';
+import '../widgets/ui/state_view.dart';
 import 'foot_scan_screen.dart';
 import 'progress_screen.dart';
 import 'scan/manual_measurements_screen.dart';
@@ -35,6 +39,9 @@ import 'scan/scan_history_screen.dart';
 ///
 /// [measurements] is only a fallback for a demo. Normally the screen reads
 /// MeasurementStore and refreshes when anything saves.
+///
+/// US-060: shimmer rows on the first load, pull to refresh, the shared empty
+/// state with its two choices pinned at the bottom, and theme spacing.
 class MeasurementsScreen extends StatefulWidget {
   final Measurements? measurements;
 
@@ -121,37 +128,45 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         ],
       ),
       body: loading && now == null
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView.builder(itemCount: 7, itemBuilder: (_, __) => const Skeleton.listTile())
           : now == null
               ? _empty()
-              : ValueListenableBuilder<LengthUnit>(
-                  valueListenable: UnitStore.instance.unit,
-                  builder: (context, unit, _) => _list(now, unit),
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ValueListenableBuilder<LengthUnit>(
+                    valueListenable: UnitStore.instance.unit,
+                    builder: (context, unit, _) => _list(now, unit),
+                  ),
                 ),
     );
   }
 
+  /// No measurements yet: the shared empty state, with scan (the main
+  /// action) and type by hand pinned at the bottom.
   Widget _empty() {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.accessibility_new, size: 64, color: AppColors.textSecondary),
-          const SizedBox(height: 16),
-          Text(AppStrings.noMeasurementsTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(AppStrings.noMeasurementsBody,
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-          const SizedBox(height: 24),
-          PrimaryButton(label: AppStrings.startBodyScan, onPressed: () => ScanFlow.start(context)),
-          const SizedBox(height: 10),
-          PrimaryButton(
-            label: AppStrings.enterByHand,
-            outlined: true,
-            onPressed: () => _open(const ManualMeasurementsScreen()),
-          ),
-        ],
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.screen),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: StateView(
+                  icon: Icons.accessibility_new,
+                  title: AppStrings.noMeasurementsTitle,
+                  message: AppStrings.noMeasurementsBody,
+                ),
+              ),
+            ),
+            PrimaryButton(label: AppStrings.startBodyScan, onPressed: () => ScanFlow.start(context)),
+            AppSpacing.gapSm,
+            PrimaryButton(
+              label: AppStrings.enterByHand,
+              outlined: true,
+              onPressed: () => _open(const ManualMeasurementsScreen()),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -159,7 +174,8 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   Widget _list(Measurements now, LengthUnit unit) {
     final values = _values(now);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppSpacing.page,
       children: [
         Row(
           children: [
@@ -169,22 +185,17 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.navy),
               ),
             ),
-            const SizedBox(width: 12),
+            AppSpacing.gapSm,
             const UnitToggle(),
           ],
         ),
         if (!now.isSample) ...[
-          const SizedBox(height: 6),
+          AppSpacing.gapXxs,
           Text(AppStrings.estimateNote, style: TextStyle(color: AppColors.textSecondary)),
         ],
-        const SizedBox(height: 14),
+        AppSpacing.gapMd,
         Card(
-          elevation: 0,
-          color: AppColors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: AppColors.border),
-          ),
+          margin: EdgeInsets.zero,
           child: Column(
             children: [
               for (final b in BodyMeasure.values)
@@ -195,7 +206,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        AppSpacing.gapLg,
         _action(Icons.share_outlined, AppStrings.shareWithTailor, () {
           showTailorShareSheet(context,
               name: _name, date: ProfileHelpers.formatDate(now.takenAt), unit: unit, values: values);
@@ -242,13 +253,8 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   }
 
   Widget _action(IconData icon, String label, VoidCallback onTap) => Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 8),
-        color: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: AppColors.border),
-        ),
+        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.cardAll, side: BorderSide(color: AppColors.border)),
         child: ListTile(
           leading: Icon(icon, color: AppColors.blue),
           title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),

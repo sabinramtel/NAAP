@@ -67,6 +67,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 24),
                 AppTextField(
                   controller: newController,
+                  textInputAction: TextInputAction.next,
                   label: AppStrings.newPassword,
                   icon: Icons.lock_outline,
                   isPassword: true,
@@ -76,6 +77,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: confirmController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _save(),
                   label: AppStrings.confirmPassword,
                   icon: Icons.lock_outline,
                   isPassword: true,

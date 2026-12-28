@@ -1,7 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'constants/app_colors.dart';
+import 'constants/app_theme.dart';
 import 'firebase_options.dart';
 import 'screens/post_screen.dart';
 import 'screens/splash_screen.dart';
@@ -28,32 +28,6 @@ class NaapApp extends StatelessWidget {
   /// Finishes when Firebase is connected; the splash waits for it before any sign-in check.
   final Future<void> firebaseReady;
 
-  /// Built from AppColors, which already give the light or dark colour.
-  ThemeData _theme() {
-    final dark = ThemeController.instance.isDark;
-    return ThemeData(
-      useMaterial3: true,
-      brightness: dark ? Brightness.dark : Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.blue,
-        primary: AppColors.blue,
-        onPrimary: AppColors.onBlue,
-        surface: AppColors.card,
-        onSurface: AppColors.textPrimary,
-        error: AppColors.error,
-        brightness: dark ? Brightness.dark : Brightness.light,
-      ),
-      scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.navy,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-    );
-  }
-
   /// US-057: a shared link like https://naap-48a5d.web.app/p/(postId) tapped
   /// while NAAP is already open goes straight to that post.
   Route<dynamic>? _route(RouteSettings settings) {
@@ -69,7 +43,9 @@ class NaapApp extends StatelessWidget {
       builder: (context, _, __) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'NAAP',
-        theme: _theme(),
+        // US-060: the full theme for the current mode, from the design tokens.
+        theme: AppTheme.build(),
+        themeAnimationDuration: AppTheme.themeChange,
         // The splash always comes first; a link the app opened with waits for it.
         initialRoute: '/',
         onGenerateRoute: _route,

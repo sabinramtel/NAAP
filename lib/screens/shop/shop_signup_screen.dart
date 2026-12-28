@@ -66,6 +66,7 @@ class _ShopSignupScreenState extends State<ShopSignupScreen> {
                 const SizedBox(height: 20),
                 AppTextField(
                   controller: nameController,
+                  textInputAction: TextInputAction.next,
                   label: AppStrings.storeName,
                   icon: Icons.storefront_outlined,
                   validator: ShopValidators.storeName,
@@ -73,6 +74,7 @@ class _ShopSignupScreenState extends State<ShopSignupScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: panController,
+                  textInputAction: TextInputAction.next,
                   label: AppStrings.panNumber,
                   icon: Icons.badge_outlined,
                   keyboardType: TextInputType.number,
@@ -81,6 +83,7 @@ class _ShopSignupScreenState extends State<ShopSignupScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: phoneController,
+                  textInputAction: TextInputAction.next,
                   label: AppStrings.shopPhone,
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
@@ -89,6 +92,8 @@ class _ShopSignupScreenState extends State<ShopSignupScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: addressController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
                   label: AppStrings.shopAddress,
                   icon: Icons.place_outlined,
                   validator: ShopValidators.address,
