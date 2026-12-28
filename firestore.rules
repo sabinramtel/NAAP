@@ -4,6 +4,7 @@ rules_version = '2';
 // users/{uid} and everything inside it, and can send feedback and brand
 // requests. Shops and posts (Sprint 5) can be read by anyone signed in.
 // The NAAP team (admins, Sprint 6) reviews shops, badges and reports.
+// Orders (Sprint 7) are read by the buyer and the shop they belong to.
 // Anything else is refused.
 // Paste this into Firebase console > Firestore Database > Rules, then Publish.
 service cloud.firestore {
@@ -34,6 +35,16 @@ service cloud.firestore {
     // Sprint 5 the shops I follow, posts I like, save or hid.
     match /users/{uid}/{document=**} {
       allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // US-088, US-089, US-090: an order, its cancel, its next step or a
+    // return tells the other side by adding to their notifications. Anyone
+    // signed in may add one, only of these kinds and only in their own name;
+    // reading and changing the list stay with its owner (rule above).
+    match /users/{uid}/notifications/{id} {
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.kind in ['newOrder', 'orderUpdate', 'returnUpdate'];
     }
 
     // US-075: each team member can check that they are on the list.
@@ -96,6 +107,27 @@ service cloud.firestore {
         allow read: if signedIn();
         allow create, delete: if signedIn() && request.auth.uid == uid;
       }
+    }
+
+    // US-087, US-088: one order per shop in a checkout. Only the buyer
+    // creates it, in their own name, as placed and as a demo (no money moves).
+    // The buyer and the shop read it. The buyer may only cancel it or ask for
+    // a return; the shop may only move it on, answer a return and mark the
+    // stock as taken or put back.
+    match /orders/{orderId} {
+      allow read: if signedIn()
+        && (resource.data.buyerUid == request.auth.uid || resource.data.shopId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.buyerUid == request.auth.uid
+        && request.resource.data.status == 'placed'
+        && request.resource.data.demo == true;
+      allow update: if signedIn() && (
+          (resource.data.buyerUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusAt', 'returnRequest'])
+            && (request.resource.data.status == resource.data.status || request.resource.data.status == 'cancelled'))
+          || (resource.data.shopId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'statusAt', 'returnRequest', 'stockTaken', 'stockRestored'])));
     }
 
     // US-047: published posts. Anyone signed in reads them; only an approved
