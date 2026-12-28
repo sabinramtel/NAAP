@@ -142,58 +142,18 @@ class SizeChartStore {
   Future<void> load(String shopId) async {}
 }
 
-enum MeshPart { skin, hair }
-enum AvatarShape { slim, average, athletic, curves }
+enum MeshPart {
+  skin, hair;
+
+  bool get isGarment => false;
+  String? get area => null;
+}
+enum AvatarShape {
+  slim, average, athletic, curves;
+
+  static AvatarShape from(Measurements m, int height) => AvatarShape.average;
+}
 enum HairStyle { none, short, long, bun }
-
-class Avatar {
-  final String? email;
-  final AvatarShape shape;
-  final HairStyle hair;
-  final int skinTone;
-  final int skinColour;
-  final int hairColour;
-
-  const Avatar({
-    this.email,
-    this.shape = AvatarShape.average,
-    this.hair = HairStyle.short,
-    this.skinTone = 0,
-    this.skinColour = 0xFFD2B48C,
-    this.hairColour = 0xFF2C1D0C,
-  });
-
-  static const List<int> skinTones = [0xFFF5D6B8, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF5C3818, 0xFF3D2314];
-
-  Avatar copyWith({String? email, AvatarShape? shape, HairStyle? hair, int? skinTone, int? skinColour, int? hairColour}) => Avatar(
-        email: email ?? this.email,
-        shape: shape ?? this.shape,
-        hair: hair ?? this.hair,
-        skinTone: skinTone ?? this.skinTone,
-        skinColour: skinColour ?? this.skinColour,
-        hairColour: hairColour ?? this.hairColour,
-      );
-
-  Map<String, dynamic> toJson() => {'shape': shape.index, 'hair': hair.index, 'skinTone': skinTone, 'skinColour': skinColour, 'hairColour': hairColour};
-
-  factory Avatar.fromJson(Map<String, dynamic> json) => Avatar(
-        shape: AvatarShape.values[(json['shape'] as int?) ?? 1],
-        hair: HairStyle.values[(json['hair'] as int?) ?? 1],
-        skinTone: (json['skinTone'] as int?) ?? 0,
-        skinColour: (json['skinColour'] as int?) ?? 0xFFD2B48C,
-        hairColour: (json['hairColour'] as int?) ?? 0xFF2C1D0C,
-      );
-}
-
-class AvatarStore {
-  AvatarStore._();
-  static final AvatarStore instance = AvatarStore._();
-  final ValueNotifier<int> revision = ValueNotifier<int>(0);
-
-  Future<Avatar?> load([String? email]) async => const Avatar(shape: AvatarShape.average, hair: HairStyle.short);
-  Future<AvatarShape?> shape() async => AvatarShape.average;
-  Future<void> save(Avatar avatar) async {}
-}
 
 class Offset3 {
   final double x;
