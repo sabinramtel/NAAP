@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,21 +40,36 @@ class ProfileStore {
   String? _cachedUid;
   Map<String, dynamic>? _cached;
 
-  Future<Map<String, dynamic>?> _readProfile() async {
+  /// [fresh] skips the copy in memory and asks the server (US-018 pull down
+  /// to refresh). If the profile changed on another phone, [revision] goes
+  /// up so Home and the size screens follow it.
+  Future<Map<String, dynamic>?> _readProfile({bool fresh = false}) async {
     final uid = FirebaseRepo.uid;
-    if (uid != null && uid == _cachedUid && _cached != null) return Map<String, dynamic>.from(_cached!);
-    final json = await ProfileRepo.instance.readProfile();
+    if (!fresh && uid != null && uid == _cachedUid && _cached != null) return Map<String, dynamic>.from(_cached!);
+    final json = await ProfileRepo.instance.readProfile(fresh: fresh);
     if (uid != null && json != null) {
+      final changed = fresh && uid == _cachedUid && !_same(_cached, json);
       _cachedUid = uid;
       _cached = Map<String, dynamic>.from(json);
+      if (changed) revision.value++;
     }
     return json;
   }
 
+  /// The profile holds a few plain values, so comparing them as text is
+  /// O(profile size) and catches a change in any field, lists included.
+  static bool _same(Map<String, dynamic>? a, Map<String, dynamic> b) {
+    try {
+      return jsonEncode(a) == jsonEncode(b);
+    } catch (_) {
+      return false; // a value that can't be written as text: treat as changed
+    }
+  }
+
   /// [email] picks the photo on this phone. The profile itself always comes
-  /// from the signed-in account's folder.
-  Future<UserProfile?> load(String email) async {
-    final json = await _readProfile();
+  /// from the signed-in account's folder. [fresh] asks the server.
+  Future<UserProfile?> load(String email, {bool fresh = false}) async {
+    final json = await _readProfile(fresh: fresh);
     if (json == null) return null;
     final prefs = await SharedPreferences.getInstance();
     json['photoPath'] = prefs.getString(_photoKey(email));

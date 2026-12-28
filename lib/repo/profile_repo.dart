@@ -20,8 +20,11 @@ class ProfileRepo {
   }
 
   /// The profile as saved by setup, or null before setup.
-  Future<Map<String, dynamic>?> readProfile() async {
-    final data = await FirebaseRepo.read(FirebaseRepo.userDoc());
+  /// [fresh] asks the server, for pull down to refresh on Profile (US-018),
+  /// and uses the phone's copy when offline. One document: O(1).
+  Future<Map<String, dynamic>?> readProfile({bool fresh = false}) async {
+    final doc = FirebaseRepo.userDoc();
+    final data = fresh && doc != null ? await FirebaseRepo.readFresh(doc) : await FirebaseRepo.read(doc);
     final map = data?['profile'];
     return map is Map ? Map<String, dynamic>.from(map) : null;
   }

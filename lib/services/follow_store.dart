@@ -26,16 +26,24 @@ class FollowStore {
   Future<void>? _loading;
 
   /// Loads the list once per session; later calls reuse it.
-  Future<void> load() => _loading ??= _fetch();
+  /// [fresh] reads it again from the server (US-018 pull down to refresh).
+  Future<void> load({bool fresh = false}) {
+    if (fresh) return _loading = _fetch(fresh: true);
+    return _loading ??= _fetch();
+  }
 
-  Future<void> _fetch() async {
-    final rows = await FollowRepo.instance.list();
+  Future<void> _fetch({bool fresh = false}) async {
+    final rows = await FollowRepo.instance.list(fresh: fresh);
+    final before = ids;
     _list
       ..clear()
       ..addAll([for (final r in rows) FollowedShop(r['id'] as String, r['shopName'] as String? ?? '')]);
     _ids
       ..clear()
       ..addAll(_list.map((s) => s.id));
+    // A fresh read can bring a follow or unfollow from another phone, so the
+    // buttons update. Only when something changed: O(shops I follow).
+    if (fresh && !listEquals(before, ids)) revision.value++;
   }
 
   bool isFollowing(String shopId) => _ids.contains(shopId);

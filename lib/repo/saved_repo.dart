@@ -7,10 +7,16 @@ class SavedRepo {
   static final SavedRepo instance = SavedRepo._();
 
   /// Every saved item, newest first, as {id, priceNpr, savedAt}.
-  Future<List<Map<String, dynamic>>> list() async {
+  /// [fresh] asks the server, for pull down to refresh on Profile (US-018).
+  /// An empty fresh answer may mean the phone is offline, so it checks the
+  /// phone's copy before trusting it, the same as FollowRepo.list.
+  /// One query either way: O(saved items).
+  Future<List<Map<String, dynamic>>> list({bool fresh = false}) async {
     final col = FirebaseRepo.userDoc()?.collection('saved');
     if (col == null) return [];
-    final docs = await FirebaseRepo.query(col.orderBy('savedAt', descending: true), key: col.path);
+    final q = col.orderBy('savedAt', descending: true);
+    var docs = await FirebaseRepo.query(q, key: col.path, fresh: fresh);
+    if (fresh && docs.isEmpty) docs = await FirebaseRepo.query(q, key: col.path);
     return [for (final d in docs) {...d.data(), 'id': d.id}];
   }
 

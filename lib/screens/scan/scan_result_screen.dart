@@ -24,7 +24,7 @@ class ScanResultScreen extends StatelessWidget {
       (AppStrings.shoulder, m.shoulder),
       (AppStrings.inseam, m.inseam),
       (AppStrings.sleeve, m.sleeve),
-    ];
+    ];    
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.yourMeasurements), automaticallyImplyLeading: false),
       body: SafeArea(
