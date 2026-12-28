@@ -14,13 +14,19 @@ import '../../utils/pick.dart';
 /// screen reader or who can't drag (AC4).
 ///
 /// [overlay] draws on top of the body at the same angle, for the
-/// measurement rings (US-072).
+/// measurement rings (US-072) and the fit map labels (US-079).
+///
+/// For try-on (US-077) the garment is painted in [garmentColour]. With the
+/// fit map on (US-079 AC1), [areaColours] paints the chest, waist and hip of
+/// the garment in their fit colours instead.
 class AvatarView extends StatefulWidget {
   final AvatarMesh mesh;
 
   /// ARGB colours for the skin and the hair.
   final int skinColour;
   final int hairColour;
+  final int? garmentColour;
+  final Map<String, int>? areaColours;
   final Widget Function(double yaw)? overlay;
 
   const AvatarView({
@@ -28,6 +34,8 @@ class AvatarView extends StatefulWidget {
     required this.mesh,
     required this.skinColour,
     required this.hairColour,
+    this.garmentColour,
+    this.areaColours,
     this.overlay,
   });
 
@@ -87,6 +95,8 @@ class _AvatarViewState extends State<AvatarView> with SingleTickerProviderStateM
                         yaw: yaw,
                         skin: widget.skinColour,
                         hair: widget.hairColour,
+                        garment: widget.garmentColour,
+                        areas: widget.areaColours,
                       ),
                     ),
                   ),
@@ -126,8 +136,19 @@ class _AvatarPainter extends CustomPainter {
   final double yaw;
   final int skin;
   final int hair;
+  final int? garment;
+  final Map<String, int>? areas;
 
-  _AvatarPainter({required this.mesh, required this.yaw, required this.skin, required this.hair});
+  _AvatarPainter({required this.mesh, required this.yaw, required this.skin, required this.hair, this.garment, this.areas});
+
+  /// The colour for one part: O(1).
+  int _colourOf(MeshPart part) {
+    if (part == MeshPart.hair) return hair;
+    if (!part.isGarment) return skin;
+    final area = part.area;
+    final fit = area == null ? null : areas?[area];
+    return fit ?? garment ?? skin;
+  }
 
   static Color _shaded(int argb, double light) {
     int c(int shift) => (((argb >> shift) & 0xFF) * light).round().clamp(0, 255).toInt();
@@ -152,7 +173,7 @@ class _AvatarPainter extends CustomPainter {
       final a = turned[tri[3 * t]];
       final b = turned[tri[3 * t + 1]];
       final c = turned[tri[3 * t + 2]];
-      final colour = _shaded(mesh.parts[t] == MeshPart.hair ? hair : skin, AvatarProjector.shade(a, b, c));
+      final colour = _shaded(_colourOf(mesh.parts[t]), AvatarProjector.shade(a, b, c));
       for (final p in [a, b, c]) {
         final (x, y) = proj.screen(p);
         positions.add(Offset(x, y));
@@ -164,5 +185,10 @@ class _AvatarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AvatarPainter old) =>
-      old.yaw != yaw || old.mesh != mesh || old.skin != skin || old.hair != hair;
+      old.yaw != yaw ||
+          old.mesh != mesh ||
+          old.skin != skin ||
+          old.hair != hair ||
+          old.garment != garment ||
+          old.areas != areas;
 }
