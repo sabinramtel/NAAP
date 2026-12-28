@@ -836,4 +836,389 @@ class AppStrings {
     }
     return reasonOther;
   }
+
+  // Sprint 7: poses (US-076)
+  static String get pose => _t("Pose", "मुद्रा");
+  static String get poseStanding => _t("Standing", "उभिएको");
+  static String get poseWalking => _t("Walking", "हिँडिरहेको");
+  static String get poseArmsRaised => _t("Arms up", "हात माथि");
+
+  // Sprint 7: try-on (US-077 to US-083)
+  static String get puttingItOn => _t("Putting it on your avatar...", "तपाईंको अवतारमा लगाउँदैछ...");
+  static String get tryOnSlow => _t("This is taking longer than usual.", "यसमा सामान्यभन्दा बढी समय लागिरहेको छ।");
+  static String get keepWaiting => _t("Keep waiting", "पर्खिरहनुहोस्");
+  static String get previewOfFit =>
+      _t("Preview of fit, not an exact photo", "फिटको झलक मात्र, ठ्याक्कै फोटो होइन");
+  static String get fitMapLabel => _t("Fit map", "फिट नक्सा");
+  static String areaFitLabel(String area, String fit) => _t("$area · $fit", "$area · $fit");
+  static String sizeOnAvatar(String size) => _t("Showing size $size", "साइज $size देखाइँदैछ");
+  static String get bestFit => _t("Best fit", "सबैभन्दा मिल्ने");
+  static String get scanFirstTitle => _t("Scan your body first", "पहिले आफ्नो बडी स्क्यान गर्नुहोस्");
+  static String get scanFirstBody => _t(
+      "Try-on puts clothes on an avatar made from your measurements, so it needs a scan first.",
+      "ट्राइ-अनले तपाईंको नापबाट बनेको अवतारमा लुगा लगाउँछ, त्यसैले पहिले स्क्यान चाहिन्छ।");
+  static String get tryOnNotForItem =>
+      _t("Try-on isn't available for this item", "यो सामानमा ट्राइ-अन उपलब्ध छैन");
+  static String get tryOnNotScannedBody => _t(
+      "The shop hasn't measured this garment yet. Your size advice is below.",
+      "पसलले यो लुगा अझै नापेको छैन। तपाईंको साइज सल्लाह तल छ।");
+  static String get tryOnUnavailable => _t("Try-on isn't available right now", "अहिले ट्राइ-अन उपलब्ध छैन");
+  static String get tryOnUnavailableBody =>
+      _t("Something went wrong while making it. Please try again.", "बनाउँदा केही गडबड भयो। फेरि प्रयास गर्नुहोस्।");
+  static String get tryOnOfflineTitle => _t("You're offline", "तपाईं अफलाइन हुनुहुन्छ");
+  static String get tryOnOfflineBody =>
+      _t("Check your internet connection and try again.", "इन्टरनेट जडान जाँचेर फेरि प्रयास गर्नुहोस्।");
+  static String get tryOnGaveUpTitle => _t("Here's your size instead", "यसको सट्टा तपाईंको साइज यहाँ छ");
+  static String get tryOnGaveUpBody => _t(
+      "We couldn't make the try-on after a few attempts, so here is the size we recommend.",
+      "केही पटक प्रयास गर्दा पनि ट्राइ-अन बन्न सकेन, त्यसैले हामीले सुझाएको साइज यहाँ छ।");
+  static String get saveLook => _t("Save look", "लुक सेभ गर्नुहोस्");
+  static String get lookSaved => _t("Saved to your looks", "तपाईंका लुकमा सेभ भयो");
+  static String get lookAlreadySaved => _t("This look is already saved", "यो लुक पहिल्यै सेभ छ");
+  static String get savedLooks => _t("Saved looks", "सेभ गरिएका लुक");
+  static String get noSavedLooks => _t(
+      "No saved looks yet. Tap Try on on any post, then the bookmark to keep the look.",
+      "अहिलेसम्म कुनै लुक सेभ छैन। कुनै पनि पोस्टमा ट्राइ-अन थिच्नुहोस्, अनि लुक राख्न बुकमार्क थिच्नुहोस्।");
+  static String get tryOnTabHelp =>
+      _t("Turn it, pose it and see your measurements.", "घुमाउनुहोस्, मुद्रा दिनुहोस् र आफ्नो नाप हेर्नुहोस्।");
+  static String lookLine(String shop, String size) => _t("$shop · Size $size", "$shop · साइज $size");
+  static String get lookDrawnNow =>
+      _t("Drawn on your avatar as it is today.", "तपाईंको आजको अवतारमा देखाइएको।");
+  static String get lookNeedsAvatar =>
+      _t("Create your avatar to see this look on it.", "यो लुक हेर्न पहिले आफ्नो अवतार बनाउनुहोस्।");
+  static String get viewProduct => _t("View product", "सामान हेर्नुहोस्");
+  static String get deleteLook => _t("Delete look", "लुक मेटाउनुहोस्");
+  static String get deleteLookTitle => _t("Delete this look?", "यो लुक मेटाउने?");
+  static String get deleteLookBody => _t("It will be removed from your saved looks.", "यो तपाईंका सेभ गरिएका लुकबाट हटाइनेछ।");
+
+  // Sprint 7: privacy and data (US-082)
+  static String get privacyAndData => _t("Privacy and data", "गोपनीयता र डेटा");
+  static String get tryOnHeading => _t("Try-on", "ट्राइ-अन");
+  static String get tryOnOnPhone => _t(
+      "Try-on is drawn on your phone from your measurements. No photo of you is uploaded for it.",
+      "ट्राइ-अन तपाईंको नापबाट फोनमै बनाइन्छ। यसका लागि तपाईंको कुनै फोटो अपलोड हुँदैन।");
+  static String get tryOnNoPhoto => _t(
+      "A try-on you don't save is gone as soon as you leave the screen. Saved looks keep no picture.",
+      "सेभ नगरेको ट्राइ-अन स्क्रिनबाट निस्कनेबित्तिकै हराउँछ। सेभ गरिएका लुकमा कुनै तस्बिर रहँदैन।");
+  static String get tryOnEncrypted => _t(
+      "Everything NAAP sends to its server travels encrypted.",
+      "नापले सर्भरमा पठाउने सबै कुरा इन्क्रिप्ट भएर जान्छ।");
+  static String savedLooksCount(int n) =>
+      n == 1 ? _t("1 saved look stored", "१ लुक सेभ छ") : _t("$n saved looks stored", "$n लुक सेभ छन्");
+  static String get loading => _t("Loading...", "लोड हुँदैछ...");
+  static String get deleteAll => _t("Delete all", "सबै मेटाउनुहोस्");
+  static String get deleteAllLooksTitle => _t("Delete all saved looks?", "सबै सेभ गरिएका लुक मेटाउने?");
+  static String get deleteAllLooksBody =>
+      _t("They will be removed from this phone and from NAAP's server.", "यिनीहरू यो फोन र नापको सर्भरबाट हटाइनेछन्।");
+  static String get looksDeleted => _t("Saved looks deleted", "सेभ गरिएका लुक मेटाइए");
+
+  // Sprint 7: bag (US-084, US-085)
+  static String get myBag => _t("My bag", "मेरो झोला");
+  static String bagWithCount(int n) => n == 0
+      ? _t("Bag, empty", "झोला, खाली")
+      : (n == 1 ? _t("Bag, 1 item", "झोला, १ सामान") : _t("Bag, $n items", "झोला, $n सामान"));
+  static String addedYourSize(String size) =>
+      _t("Added size $size, your recommended size.", "साइज $size थपियो, तपाईंलाई सुझाइएको साइज।");
+  static String addedSize(String size) => _t("Added size $size to your bag.", "साइज $size झोलामा थपियो।");
+  static String addedNotBest(String size) =>
+      _t("Added size $size. It isn't your best size.", "साइज $size थपियो। यो तपाईंको सबैभन्दा मिल्ने साइज होइन।");
+  static String nowInBag(int qty) => _t("You now have $qty.", "अब तपाईंसँग $qty वटा छ।");
+  static String sizeLabel(String size) => _t("Size $size", "साइज $size");
+  static String get notYourBestSize => _t("Not your best size", "तपाईंको सबैभन्दा मिल्ने साइज होइन");
+  static String get yourBestSize => _t("Your best size", "तपाईंको सबैभन्दा मिल्ने साइज");
+  static String get oneMore => _t("One more", "एउटा थप्नुहोस्");
+  static String get oneLess => _t("One less", "एउटा घटाउनुहोस्");
+  static String get removeItem => _t("Remove from bag", "झोलाबाट हटाउनुहोस्");
+  static String quantity(int n) => _t("Quantity $n", "संख्या $n");
+  static String removedFromBag(String title) => _t("$title removed", "$title हटाइयो");
+  static String get undo => _t("Undo", "फिर्ता गर्नुहोस्");
+  static String get bagEmptyTitle => _t("Your bag is empty", "तपाईंको झोला खाली छ");
+  static String get bagEmptyBody =>
+      _t("Find something you like and add it in your size.", "मन पर्ने केही खोजेर आफ्नो साइजमा थप्नुहोस्।");
+  static String get checkout => _t("Checkout", "चेकआउट");
+
+  // Sprint 7: totals and delivery (US-086)
+  static String npr(String grouped) => _t("NPR $grouped", "रु $grouped");
+  static String get subtotal => _t("Subtotal", "उपजम्मा");
+  static String get total => _t("Total", "जम्मा");
+  static String deliveryTo(String district, int shops) => shops > 1
+      ? _t("Delivery to $district ($shops shops)", "$district सम्म डेलिभरी ($shops पसल)")
+      : _t("Delivery to $district", "$district सम्म डेलिभरी");
+  static String get valleyRateNote =>
+      _t("Kathmandu Valley rate, per shop.", "काठमाडौं उपत्यकाको दर, प्रति पसल।");
+  static String get outsideRateNote =>
+      _t("Outside the valley rate, per shop.", "उपत्यका बाहिरको दर, प्रति पसल।");
+  static String get deliverTo => _t("Deliver to", "डेलिभरी ठेगाना");
+  static String get district => _t("District", "जिल्ला");
+  static String districtName(String district) {
+    switch (district) {
+      case 'Kathmandu':
+        return _t("Kathmandu", "काठमाडौं");
+      case 'Lalitpur':
+        return _t("Lalitpur", "ललितपुर");
+      case 'Bhaktapur':
+        return _t("Bhaktapur", "भक्तपुर");
+      case 'Kaski':
+        return _t("Kaski (Pokhara)", "कास्की (पोखरा)");
+      case 'Chitwan':
+        return _t("Chitwan", "चितवन");
+      case 'Morang':
+        return _t("Morang", "मोरङ");
+      case 'Sunsari':
+        return _t("Sunsari", "सुनसरी");
+      case 'Jhapa':
+        return _t("Jhapa", "झापा");
+      case 'Rupandehi':
+        return _t("Rupandehi", "रुपन्देही");
+      case 'Parsa':
+        return _t("Parsa", "पर्सा");
+      case 'Banke':
+        return _t("Banke", "बाँके");
+      case 'Kailali':
+        return _t("Kailali", "कैलाली");
+      case 'Dhanusha':
+        return _t("Dhanusha", "धनुषा");
+      case 'Makwanpur':
+        return _t("Makwanpur", "मकवानपुर");
+      case 'Kavrepalanchok':
+        return _t("Kavrepalanchok", "काभ्रेपलाञ्चोक");
+      case 'Other':
+        return _t("Other district", "अन्य जिल्ला");
+    }
+    return district;
+  }
+
+  // Sprint 7: checkout and payment (US-087)
+  static String get demoCheckoutNote => _t(
+      "This is a demo checkout. No money is taken and nothing is sent to eSewa or Khalti.",
+      "यो डेमो चेकआउट हो। कुनै पैसा काटिँदैन र eSewa वा Khalti मा केही पठाइँदैन।");
+  static String get phoneNumber => _t("Phone number", "फोन नम्बर");
+  static String get streetAddress => _t("Street and area", "टोल र ठाउँ");
+  static String get payWith => _t("Pay with", "भुक्तानी माध्यम");
+  static String paymentName(String method) {
+    switch (method) {
+      case 'esewa':
+        return 'eSewa';
+      case 'khalti':
+        return 'Khalti';
+    }
+    return _t("Cash on delivery", "डेलिभरीमा नगद");
+  }
+
+  static String get placeOrder => _t("Place order", "अर्डर गर्नुहोस्");
+  static String get paymentFailed => _t(
+      "The payment didn't go through, so no order was placed. Your bag is unchanged.",
+      "भुक्तानी भएन, त्यसैले अर्डर भएन। तपाईंको झोला जस्ताको तस्तै छ।");
+  static String get paymentCancelled =>
+      _t("Payment cancelled. Your bag is unchanged.", "भुक्तानी रद्द भयो। तपाईंको झोला जस्ताको तस्तै छ।");
+  static String get orderNotPlaced =>
+      _t("The order couldn't be placed. Please try again.", "अर्डर हुन सकेन। फेरि प्रयास गर्नुहोस्।");
+  static String walletTitle(String name) => _t("$name (demo)", "$name (डेमो)");
+  static String get demoPayment => _t("Demo payment", "डेमो भुक्तानी");
+  static String payAmount(String grouped) => _t("Pay NPR $grouped", "रु $grouped तिर्नुहोस्");
+  static String walletDemoNote(String name) => _t(
+      "In the real app this would open $name. Here you choose what happens, and no money moves.",
+      "वास्तविक एपमा यहाँ $name खुल्थ्यो। यहाँ के हुने तपाईं छान्नुहोस्, कुनै पैसा जाँदैन।");
+  static String get payNow => _t("Pay now", "अहिले तिर्नुहोस्");
+  static String get simulateFailure => _t("Make the payment fail", "भुक्तानी असफल बनाउनुहोस्");
+
+  // Sprint 7: orders and tracking (US-088, US-089)
+  static String get orderPlaced => _t("Order placed", "अर्डर भयो");
+  static String get thanksForOrder => _t("Thank you for your order", "अर्डरका लागि धन्यवाद");
+  static String get demoOrder => _t("Demo order", "डेमो अर्डर");
+  static String get demoOrderNote =>
+      _t("No payment was taken. Shops see it like a real order.", "कुनै भुक्तानी लिइएन। पसलले यसलाई साँचो अर्डरजस्तै देख्छ।");
+  static String orderNumber(String number) => _t("Order $number", "अर्डर $number");
+  static String arrivesBetween(String from, String to) =>
+      _t("Arrives between $from and $to", "$from देखि $to भित्र आइपुग्छ");
+  static String get keepShopping => _t("Keep shopping", "किनमेल जारी राख्नुहोस्");
+  static String get myOrders => _t("My orders", "मेरा अर्डर");
+  static String get noOrders => _t("You haven't ordered anything yet.", "तपाईंले अहिलेसम्म केही अर्डर गर्नुभएको छैन।");
+  static String orderStatusName(String status) {
+    switch (status) {
+      case 'placed':
+        return _t("Placed", "अर्डर भयो");
+      case 'packed':
+        return _t("Packed", "प्याक भयो");
+      case 'onTheWay':
+        return _t("On the way", "बाटोमा छ");
+      case 'delivered':
+        return _t("Delivered", "डेलिभर भयो");
+      case 'cancelled':
+        return _t("Cancelled", "रद्द भयो");
+    }
+    return status;
+  }
+
+  static String stepState(String step, bool done) => done ? _t("$step, done", "$step, भयो") : _t("$step, not yet", "$step, अझै भएको छैन");
+  static String orderLine(int qty, String title, String size, String grouped) =>
+      _t("$qty × $title, size $size · NPR $grouped", "$qty × $title, साइज $size · रु $grouped");
+  static String paidWith(String method, bool paid) => paid
+      ? _t("Paid with $method (demo)", "$method बाट तिरिएको (डेमो)")
+      : method;
+  static String get needHelp => _t("Need help", "सहयोग चाहियो");
+  static String needHelpTitle(String shop) => _t("Contact $shop", "$shop लाई सम्पर्क गर्नुहोस्");
+  static String needHelpBody(String number) =>
+      _t("Call or message the shop and give your order number, $number.", "पसललाई फोन वा म्यासेज गरेर आफ्नो अर्डर नम्बर $number भन्नुहोस्।");
+  static String get copy => _t("Copy", "कपी गर्नुहोस्");
+  static String get noShopPhone => _t("This shop hasn't added a phone number.", "यो पसलले फोन नम्बर राखेको छैन।");
+  static String get cancelOrder => _t("Cancel order", "अर्डर रद्द गर्नुहोस्");
+  static String get cancelOrderTitle => _t("Cancel this order?", "यो अर्डर रद्द गर्ने?");
+  static String get cancelOrderBody =>
+      _t("The shop will be told, and the items go back into its stock.", "पसललाई जानकारी दिइनेछ, र सामान फेरि स्टकमा फर्किन्छ।");
+  static String get keepOrder => _t("Keep order", "अर्डर राख्नुहोस्");
+  static String get shopOrders => _t("Orders", "अर्डरहरू");
+  static String get noShopOrders => _t("No orders yet.", "अहिलेसम्म कुनै अर्डर छैन।");
+  static String shopPaidLine(String grouped, String method, bool paid) => paid
+      ? _t("NPR $grouped paid with $method (demo)", "रु $grouped $method बाट तिरिएको (डेमो)")
+      : _t("NPR $grouped, $method", "रु $grouped, $method");
+  static String get cancelledByShopper => _t("Cancelled by the shopper", "ग्राहकले रद्द गर्नुभयो");
+  static String markAs(String status) => _t("Mark as $status", "$status भनी राख्नुहोस्");
+
+  // Sprint 7: notifications about orders (US-088, US-089, US-090)
+  static String orderUpdateTitle(String number) => _t("Order $number", "अर्डर $number");
+  static String newOrderTitle(String number) => _t("New order $number", "नयाँ अर्डर $number");
+  static String get newOrderBody => _t("Open your orders to pack it.", "प्याक गर्न आफ्ना अर्डर खोल्नुहोस्।");
+  static String returnUpdateTitle(String number) => _t("Return for $number", "$number को फिर्ता");
+
+  // Sprint 7: returns (US-090)
+  static String get returnItem => _t("Return item", "सामान फिर्ता गर्नुहोस्");
+  static String get returnWhy => _t("Why are you returning it?", "किन फिर्ता गर्दै हुनुहुन्छ?");
+  static String returnReasonName(String reason) {
+    switch (reason) {
+      case 'didntFit':
+        return _t("Didn't fit", "मिलेन");
+      case 'notAsDescribed':
+        return _t("Not as described", "वर्णनअनुसार थिएन");
+      case 'damaged':
+        return _t("Damaged", "बिग्रेको");
+    }
+    return _t("Changed my mind", "मन बदलियो");
+  }
+
+  static String get howDidItFit => _t("How did it fit?", "कस्तो मिल्यो?");
+  static String get tooSmall => _t("Too small", "धेरै सानो");
+  static String get tooBig => _t("Too big", "धेरै ठूलो");
+  static String get sendReturn => _t("Ask for a return", "फिर्ताको अनुरोध गर्नुहोस्");
+  static String get returnHeading => _t("Return", "फिर्ता");
+  static String returnAsked(String reason, String? fitIssue) {
+    if (fitIssue == 'small') return _t("Return asked: $reason, too small", "फिर्ता अनुरोध: $reason, धेरै सानो");
+    if (fitIssue == 'big') return _t("Return asked: $reason, too big", "फिर्ता अनुरोध: $reason, धेरै ठूलो");
+    return _t("Return asked: $reason", "फिर्ता अनुरोध: $reason");
+  }
+
+  static String returnStatusName(String status) {
+    switch (status) {
+      case 'accepted':
+        return _t("Return accepted", "फिर्ता स्वीकार भयो");
+      case 'declined':
+        return _t("Return declined", "फिर्ता अस्वीकार भयो");
+    }
+    return _t("Waiting for the shop", "पसलको जवाफ पर्खँदै");
+  }
+
+  static String pickupDetails(String details) => _t("Pickup: $details", "लैजाने विवरण: $details");
+  static String get pickupDetailsTitle => _t("Pickup details", "लैजाने विवरण");
+  static String get pickupDetailsHint =>
+      _t("For example: Tomorrow 2 to 5 pm from the delivery address", "जस्तै: भोलि दिउँसो २ देखि ५ बजे डेलिभरी ठेगानाबाट");
+  static String get acceptReturn => _t("Accept", "स्वीकार गर्नुहोस्");
+  static String get declineReturn => _t("Decline", "अस्वीकार गर्नुहोस्");
+
+  // Sprint 7: notification settings (US-091)
+  static String get notificationSettings => _t("Notification settings", "सूचना सेटिङ");
+  static String get allNotificationsOff => _t("Turn all notifications off", "सबै सूचना बन्द गर्नुहोस्");
+  static String get allNotificationsOffHelp =>
+      _t("Nothing at all, order updates included.", "कुनै पनि सूचना आउँदैन, अर्डरका पनि।");
+  static String get sizeUpdates => _t("Size updates", "साइज अपडेट");
+  static String get sizeUpdatesHelp => _t("When your size is back in stock.", "तपाईंको साइज फेरि स्टकमा आउँदा।");
+  static String get newArrivals => _t("New arrivals", "नयाँ सामान");
+  static String get newArrivalsHelp => _t("New clothes from shops you follow.", "तपाईंले फलो गर्ने पसलका नयाँ लुगा।");
+  static String get priceDrops => _t("Price drops", "मूल्य घटेको");
+  static String get priceDropsHelp => _t("When something you saved gets cheaper.", "सेभ गरेको सामान सस्तो हुँदा।");
+  static String get quietHours => _t("Quiet hours, 9 pm to 8 am", "शान्त समय, राति ९ देखि बिहान ८");
+  static String get quietHoursHelp =>
+      _t("Anything that arrives at night waits until 8 am.", "राति आएका सूचना बिहान ८ बजेसम्म पर्खन्छन्।");
+  static String get orderNotificationsNote => _t(
+      "Updates about your orders and returns always come, unless all notifications are off.",
+      "सबै सूचना बन्द नगरेसम्म अर्डर र फिर्ताका अपडेट सधैं आउँछन्।");
+
+  // UI/UX and Fit Profile
+  static String get noFamilyTitle => _t("No family yet", "अहिलेसम्म परिवारका सदस्य छैनन्");
+  static String get notFollowingTitle => _t("No shops yet", "अहिलेसम्म कुनै पसल छैन");
+  static String get noHelpMatchTitle => _t("No matching questions", "मिल्ने प्रश्न भेटिएन");
+  static String get noNotificationsHelp =>
+      _t("Price drops and new arrivals show up here.", "मूल्य घटेको र नयाँ सामानको खबर यहाँ देखिन्छ।");
+  static String get scanUnsupportedHandEntry => _t("You can still use NAAP by entering your measurements by hand below.",
+      "तलबाट आफ्नो नाप आफैं लेखेर पनि नाप प्रयोग गर्न सक्नुहुन्छ।");
+  static String get openPhoneSettings => _t("Open phone settings", "फोनको सेटिङ खोल्नुहोस्");
+  static String get enterMeasurementsByHand => _t("Enter measurements by hand", "नाप आफैं लेख्नुहोस्");
+  static String get goBack => _t("Go back", "पछाडि जानुहोस्");
+  static String get noScansTitle => _t("No scans yet", "अहिलेसम्म कुनै स्क्यान छैन");
+  static String get noScansBody => _t("Complete your first body scan and your history will appear here.",
+      "पहिलो बडी स्क्यान गरेपछि तपाईंको इतिहास यहाँ देखिन्छ।");
+  static String get currentScan => _t("Current", "हालको");
+  static String get deleteScan => _t("Delete scan", "स्क्यान मेटाउनुहोस्");
+  static String get deleteScanTitle => _t("Delete this scan?", "यो स्क्यान मेटाउने?");
+  static String get deleteScanBody => _t("This scan will be removed permanently and cannot be recovered.",
+      "यो स्क्यान सधैंका लागि हट्नेछ र फिर्ता ल्याउन सकिँदैन।");
+  static String get retake => _t("Retake", "फेरि खिच्नुहोस्");
+  static String get usePhoto => _t("Use photo", "यो फोटो प्रयोग गर्नुहोस्");
+  static String get retakeThisPhoto => _t("Retake this photo?", "यो फोटो फेरि खिच्ने?");
+  static String get retakeThisPhotoBody => _t("The photo will be deleted and the camera will reopen.",
+      "फोटो मेटिनेछ र क्यामेरा फेरि खुल्नेछ।");
+  static String get yesRetake => _t("Yes, retake", "हो, फेरि खिच्नुहोस्");
+  static String get comingSoonTitle => _t("Coming soon", "छिट्टै आउँदैछ");
+  static String get scans => _t("Scans", "स्क्यान");
+  static String profileDone(int done, int total) =>
+      _t("Profile $done of $total done", "प्रोफाइल $total मध्ये $done पूरा");
+  static String get noBoards => _t("No boards yet", "अहिलेसम्म कुनै बोर्ड छैन");
+  static String get noBoardsHelp =>
+      _t("Save a few items and we'll group them for you", "केही सामान सेभ गर्नुहोस्, हामी मिलाएर राखिदिन्छौं");
+  static String get boards => _t("Boards", "बोर्ड");
+  static String get estimatedFromHeight => _t("Estimated from height", "उचाइबाट अनुमान गरिएको");
+  static String get typedByYou => _t("Typed by you", "तपाईं आफैंले लेखेको");
+  static String get scannedToday => _t("Body scan, today", "बडी स्क्यान, आज");
+  static String get scannedYesterday => _t("Body scan, yesterday", "बडी स्क्यान, हिजो");
+  static String scannedDaysAgo(int n) => _t("Body scan, $n days ago", "बडी स्क्यान, $n दिन अघि");
+  static String scannedOn(String date) => _t("Body scan, $date", "बडी स्क्यान, $date");
+  static String get showPassword => _t("Show password", "पासवर्ड देखाउनुहोस्");
+  static String get hidePassword => _t("Hide password", "पासवर्ड लुकाउनुहोस्");
+  static String profileCompleteOf(int done, int total) =>
+      _t("Profile $done of $total complete", "प्रोफाइलको $total मध्ये $done काम पूरा भयो");
+  static String get profileComplete => _t("Complete", "पूरा भयो");
+  static String get checkPhoto => _t("Profile photo", "प्रोफाइल फोटो");
+  static String get checkMeasurements => _t("Body measurements", "शरीरको नाप");
+  static String get checkFit => _t("Preferred fit", "मनपर्ने फिट");
+  static String get yourStyle => _t("Your style", "तपाईंको शैली");
+  static String get checkBrands => _t("Favourite brands", "मनपर्ने ब्रान्ड");
+  static String get finishProfile => _t("Finish your profile", "आफ्नो प्रोफाइल पूरा गर्नुहोस्");
+  static String get finishProfileHelp =>
+      _t("Each step helps NAAP suggest better sizes.", "हरेक चरणले नापलाई अझ मिल्ने साइज सुझाउन मद्दत गर्छ।");
+  static String get add => _t("Add", "थप्नुहोस्");
+  static String addItem(String item) => _t("Add: $item", "थप्नुहोस्: $item");
+  static String get addFamily => _t("Add family", "परिवार थप्नुहोस्");
+  static String shoppingForName(String name) => _t("Shopping for $name", "$name का लागि किन्दै");
+  static String shopForName(String name) => _t("Shop for $name", "$name का लागि किन्नुहोस्");
+  static String get fitId => _t("Fit ID", "फिट ID");
+  static String get usualSizes => _t("Your usual sizes", "तपाईंले प्रायः लगाउने साइज");
+  static String betweenShort(String tighter, String size) => _t("between $tighter and $size", "$tighter र $size को बीच");
+  static String fitIdSemantics(String name, String details) =>
+      _t("Fit ID for $name. $details", "$name को फिट ID। $details");
+  static String get rescan => _t("Rescan", "फेरि स्क्यान");
+  static String get fitIdEmptyTitle =>
+      _t("Get your Fit ID in about a minute", "करिब एक मिनेटमा आफ्नो फिट ID बनाउनुहोस्");
+  static String get fitIdEmptyBody => _t("Your measurements and usual sizes, all on one card.",
+      "तपाईंको नाप र प्रायः लगाउने साइज, सबै एउटै कार्डमा।");
+  static String get enterMeasurements => _t("Enter measurements", "नाप लेख्नुहोस्");
+  static String get priceDropped => _t("Price dropped", "मूल्य घट्यो");
+  static String get boardPriceDrops => _t("Price drops", "मूल्य घटेका");
+  static String itemCount(int n) => _t(n == 1 ? "1 item" : "$n items", "$n वटा सामान");
+  static String get pickYourStyles => _t("Pick your styles", "आफ्नो शैली छान्नुहोस्");
+  static String get errorTitle => _t("Something went wrong", "केही गडबड भयो");
+  static String get errorBody =>
+      _t("We couldn't load this. Please try again.", "यो लोड गर्न सकिएन। फेरि प्रयास गर्नुहोस्।");
+  static String get offlineTitle => _t("You're offline", "इन्टरनेट छैन");
+  static String get offlineBody =>
+      _t("Check your connection, then try again.", "इन्टरनेट जडान जाँचेर फेरि प्रयास गर्नुहोस्।");
+
 }
