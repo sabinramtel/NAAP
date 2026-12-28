@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../models/avatar.dart';
+import '../services/avatar_store.dart';
 import '../utils/pick.dart';
 import '../widgets/avatar/avatar_view.dart';
 
@@ -66,7 +68,7 @@ class _AvatarSettingsScreenState extends State<AvatarSettingsScreen> {
         children: [
           SizedBox(
             height: 300,
-            child: AvatarView(mesh: m, skinColour: a.skinColour, hairColour: a.hairColour),
+            child: AvatarView(mesh: m, skinColour: a.skinColour, hairColour: Avatar.hairColour),
           ),
           const SizedBox(height: 12),
           Text(AppStrings.noFaceNote, style: TextStyle(color: AppColors.textSecondary, height: 1.4)),
