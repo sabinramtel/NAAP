@@ -23,6 +23,10 @@ class SizeChartStore {
   /// True when the shop uploaded its own chart for this kind of clothing.
   bool hasOwn(String shopId, Garment garment) => _cache[shopId]?[garment] != null;
 
+  /// True once the shop's charts have been read this session, so they work
+  /// offline (US-081 checks this before asking about the connection).
+  bool isLoaded(String shopId) => _cache.containsKey(shopId);
+
   /// Reads a shop's charts once per session. Calling it again returns the
   /// same future, so a page of 10 posts from one shop costs one read.
   Future<void> load(String shopId) => _loading[shopId] ??= _read(shopId);
