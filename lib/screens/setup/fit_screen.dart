@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_flow.dart';
 import '../../constants/app_colors.dart';
+import '../../constants/app_motion.dart';
 import '../../constants/app_strings.dart';
 import '../../services/profile_store.dart';
 import '../../utils/size_recommender.dart';
@@ -83,7 +84,7 @@ class _FitScreenState extends State<FitScreen> {
               height: 48,
               child: Center(
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: AppMotion.of(context, AppMotion.fast), // US-060: none with fewer animations
                   width: _shirtWidth(fit),
                   height: 36,
                   decoration: BoxDecoration(

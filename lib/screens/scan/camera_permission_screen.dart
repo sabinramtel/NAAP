@@ -78,10 +78,11 @@ class _CameraPermissionScreenState extends State<CameraPermissionScreen> with Wi
                   size: 88, color: denied ? AppColors.error : AppColors.blue),
               const SizedBox(height: 20),
               Text(denied ? AppStrings.cameraOffTitle : AppStrings.cameraWhyTitle,
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 12),
               Text(denied ? AppStrings.cameraOffBody : AppStrings.cameraWhyBody,
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary)),
               if (!denied) ...[
                 const SizedBox(height: 12),
                 Text(AppStrings.cameraWhyPrivacy,

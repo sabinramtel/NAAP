@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../services/auth_service.dart';
 import '../utils/validators.dart';
@@ -12,6 +13,9 @@ import '../widgets/social_button.dart';
 import 'login_screen.dart';
 
 /// US-001 (email sign-up) and US-002 (Google button).
+/// US-060: theme type and spacing, Next and Done on the keyboard (Done
+/// creates the account), and autofill hints for the name, email and a new
+/// password.
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -79,76 +83,94 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.xl),
           child: Form(
             key: formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(AppStrings.createYourAccount,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                const SizedBox(height: 6),
-                Text(AppStrings.measurementsPrivate,
-                    style: TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(height: 24),
-                SocialButton(label: AppStrings.continueWithGoogle, image: googleImage, onPressed: _google),
-                const SizedBox(height: 18),
-                Row(children: [
-                  Expanded(child: Divider()),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(AppStrings.orWithEmail, style: TextStyle(color: AppColors.textSecondary)),
-                  ),
-                  Expanded(child: Divider()),
-                ]),
-                const SizedBox(height: 18),
-                AppTextField(
-                  controller: nameController,
-                  label: AppStrings.fullName,
-                  icon: Icons.person_outline,
-                  validator: Validators.name,
-                ),
-                const SizedBox(height: 14),
-                AppTextField(
-                  controller: emailController,
-                  label: AppStrings.email,
-                  icon: Icons.mail_outline,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: Validators.email,
-                  onChanged: (_) {
-                    if (emailTaken) setState(() => emailTaken = false);
-                  },
-                ),
-                if (emailTaken)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, left: 4),
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(AppStrings.emailTaken, style: TextStyle(color: AppColors.error)),
-                        ),
-                        TextButton(onPressed: _goToLogin, child: Text(AppStrings.goToLogin)),
-                      ],
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(AppStrings.createYourAccount, style: type.headlineLarge),
+                  AppSpacing.gapXs,
+                  Text(AppStrings.measurementsPrivate, style: type.bodyLarge?.copyWith(color: AppColors.textSecondary)),
+                  AppSpacing.gapXl,
+                  SocialButton(label: AppStrings.continueWithGoogle, image: googleImage, onPressed: _google),
+                  AppSpacing.gapLg,
+                  Row(children: [
+                    const Expanded(child: Divider()),
+                    // Flexible, so big text wraps instead of pushing the lines off screen.
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                        child: Text(AppStrings.orWithEmail,
+                            textAlign: TextAlign.center,
+                            style: type.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+                      ),
                     ),
+                    const Expanded(child: Divider()),
+                  ]),
+                  AppSpacing.gapLg,
+                  AppTextField(
+                    controller: nameController,
+                    label: AppStrings.fullName,
+                    icon: Icons.person_outline,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    validator: Validators.name,
                   ),
-                const SizedBox(height: 14),
-                AppTextField(
-                  controller: passController,
-                  label: AppStrings.password,
-                  icon: Icons.lock_outline,
-                  isPassword: true,
-                  helperText: AppStrings.passwordRule,
-                  validator: Validators.password,
-                ),
-                const SizedBox(height: 28),
-                PrimaryButton(label: AppStrings.createAccount, loading: loading, onPressed: _createAccount),
-                const SizedBox(height: 8),
-                Center(child: TextButton(onPressed: _goToLogin, child: Text(AppStrings.haveAccount))),
-              ],
+                  AppSpacing.gapMd,
+                  AppTextField(
+                    controller: emailController,
+                    label: AppStrings.email,
+                    icon: Icons.mail_outline,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    validator: Validators.email,
+                    onChanged: (_) {
+                      if (emailTaken) setState(() => emailTaken = false);
+                    },
+                  ),
+                  if (emailTaken)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xxs, left: AppSpacing.xxs),
+                      // Wraps under big text instead of overflowing.
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(AppStrings.emailTaken, style: type.bodyMedium?.copyWith(color: AppColors.error)),
+                            TextButton(onPressed: _goToLogin, child: Text(AppStrings.goToLogin)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  AppSpacing.gapMd,
+                  AppTextField(
+                    controller: passController,
+                    label: AppStrings.password,
+                    icon: Icons.lock_outline,
+                    isPassword: true,
+                    helperText: AppStrings.passwordRule,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onSubmitted: (_) => _createAccount(),
+                    validator: Validators.password,
+                  ),
+                  AppSpacing.gapXl,
+                  PrimaryButton(label: AppStrings.createAccount, loading: loading, onPressed: _createAccount),
+                  AppSpacing.gapXs,
+                  Center(
+                      child: TextButton(
+                          onPressed: _goToLogin, child: Text(AppStrings.haveAccount, textAlign: TextAlign.center))),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,24 +1,56 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_motion.dart';
+import '../../constants/app_radius.dart';
+import '../../constants/app_spacing.dart';
 import '../../constants/app_strings.dart';
+import '../../models/family_member.dart';
+import '../../models/measurements.dart';
+import '../../models/naap_user.dart';
 import '../../models/post.dart';
 import '../../models/shop.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
+import '../../services/family_store.dart';
 import '../../services/follow_store.dart';
+import '../../services/measurement_store.dart';
 import '../../services/post_store.dart';
 import '../../services/profile_store.dart';
 import '../../services/saved_store.dart';
+import '../../services/scan_history_store.dart';
 import '../../services/shop_store.dart';
+import '../../services/unit_store.dart';
 import '../../utils/profile_helpers.dart';
-import '../../widgets/profile_avatar.dart';
+import '../../utils/size_recommender.dart';
+import '../../widgets/profile/completeness_ring.dart';
+import '../../widgets/profile/family_switcher.dart';
+import '../../widgets/profile/fit_id_card.dart';
+import '../../widgets/profile/hero_header.dart';
+import '../../widgets/profile/post_grid.dart';
+import '../../widgets/profile/saved_boards.dart';
+import '../../widgets/profile/stats_row.dart';
+import '../../widgets/profile/style_dna.dart';
+import '../../widgets/ui/entrance.dart';
 import '../../widgets/verify_email_banner.dart';
+import '../body_scan_intro_screen.dart';
+import '../family_screen.dart';
 import '../following_screen.dart';
-import '../post_screen.dart';
+import '../height_screen.dart';
+import '../measurements_screen.dart';
 import '../profile_setup_screen.dart';
+import '../saved_board_screen.dart';
+import '../scan/manual_measurements_screen.dart';
+import '../scan/scan_history_screen.dart';
 import '../settings_screen.dart';
+import '../setup/brand_screen.dart';
+import '../setup/fit_screen.dart';
+import '../setup/style_screen.dart';
 import '../shop/shop_signup_screen.dart';
 import '../shop/shop_workspace_screen.dart';
 
@@ -36,25 +68,49 @@ class ProfileData {
   final int following;
   final List<SavedItem> saved;
 
+  /// My family, oldest first (US-043).
+  final List<FamilyMember> family;
+
+  /// Who I'm shopping for, or null for me.
+  final FamilyMember? active;
+
+  /// The measurements of whoever I'm shopping for.
+  final Measurements? measurements;
+
+  /// My own measurements, for the profile checklist.
+  final Measurements? myMeasurements;
+
+  /// How many scans whoever I'm shopping for has.
+  final int scans;
+
   const ProfileData({
     this.profile,
     this.shop,
     this.posts = const [],
     this.following = 0,
     this.saved = const [],
+    this.family = const [],
+    this.active,
+    this.measurements,
+    this.myMeasurements,
+    this.scans = 0,
   });
 }
 
 /// Reads [ProfileData]. [fresh] is true for pull down to refresh.
 typedef ProfileLoader = Future<ProfileData> Function({required bool fresh});
 
-/// US-018: the Profile tab, laid out like an Instagram profile. The name sits
-/// in the app bar with a menu button for Settings, then the photo and the
-/// numbers, the bio, Edit profile and a second button, and a grid of posts
-/// and saved items under icon tabs. Every list item the tab used to have is
-/// in SettingsScreen now, except Sell on NAAP (US-046), which lives here:
-/// a card for shoppers, like Instagram's "Switch to a professional account",
-/// and the Your shop button for shop owners.
+/// The tabs under the profile. Posts is for shop owners only.
+enum _Section { posts, saved, boards }
+
+/// US-018: the Profile tab as a "Fit Profile". From the top: a header that
+/// closes as you scroll, the name with a completeness ring, who I'm shopping
+/// for, the numbers, the buttons, the Fit ID card, my style, and pinned tabs
+/// for Posts, Saved and Boards. The pieces are in lib/widgets/profile/.
+///
+/// It is one CustomScrollView. Settings (the menu button) holds the list
+/// items the tab used to have, and Sell on NAAP (US-046) stays here: a card
+/// for shoppers and the Your shop button for shop owners.
 class ProfileTab extends StatefulWidget {
   final ScrollController scrollController;
 
@@ -63,18 +119,23 @@ class ProfileTab extends StatefulWidget {
 
   const ProfileTab({super.key, required this.scrollController, @visibleForTesting this.loader = loadFromStores});
 
-  /// Reads the profile, my shop and its posts, the shops I follow and my saved
-  /// items at the same time, not one after another, so the wait is the
-  /// slowest read instead of the sum of them. Each store keeps what it reads,
-  /// so after the first time most of this is O(1) from memory.
+  /// Reads everything at the same time, not one after another, so the wait is
+  /// the slowest read instead of the sum of them. Each store keeps what it
+  /// reads, so after the first time most of this is O(1) from memory.
   static Future<ProfileData> loadFromStores({required bool fresh}) async {
     final email = AuthService.instance.currentUser?.email;
     if (email == null) return const ProfileData();
-    final (profile, (shop, posts), _, saved) = await (
+    // Family and measurements share one server read, so both wait for it.
+    final people = fresh ? FamilyStore.instance.refresh() : Future<void>.value();
+    final (profile, (shop, posts), _, saved, (family, active), (measurements, mine), scans, _) = await (
       ProfileStore.instance.load(email, fresh: fresh),
       _shopAndPosts(fresh),
       FollowStore.instance.load(fresh: fresh),
       SavedStore.instance.items(fresh: fresh),
+      _family(email, people),
+      _measurements(email, people),
+      _scanCount(email, fresh),
+      UnitStore.instance.load(),
     ).wait;
     return ProfileData(
       profile: profile,
@@ -82,6 +143,11 @@ class ProfileTab extends StatefulWidget {
       posts: posts,
       following: FollowStore.instance.following.length,
       saved: saved,
+      family: family,
+      active: active,
+      measurements: measurements,
+      myMeasurements: mine,
+      scans: scans,
     );
   }
 
@@ -93,6 +159,31 @@ class ProfileTab extends StatefulWidget {
     return (shop, await PostStore.instance.published(shop.id, fresh: fresh));
   }
 
+  /// O(family members).
+  static Future<(List<FamilyMember>, FamilyMember?)> _family(String email, Future<void> people) async {
+    await people;
+    return (FamilyStore.instance.load(email), FamilyStore.instance.active(email)).wait;
+  }
+
+  /// The chosen person's measurements and mine. One document each, and only
+  /// one read when I'm shopping for myself: O(1).
+  static Future<(Measurements?, Measurements?)> _measurements(String email, Future<void> people) async {
+    await people;
+    final owner = await FamilyStore.instance.ownerId(email);
+    final store = MeasurementStore.instance;
+    if (owner == FamilyStore.me) {
+      final mine = await store.loadFor(owner);
+      return (mine, mine);
+    }
+    return (store.loadFor(owner), store.loadFor(FamilyStore.me)).wait;
+  }
+
+  /// O(scans).
+  static Future<int> _scanCount(String email, bool fresh) async {
+    if (fresh) await ScanHistoryStore.instance.refresh(email);
+    return (await ScanHistoryStore.instance.loadAll(email)).length;
+  }
+
   @override
   State<ProfileTab> createState() => _ProfileTabState();
 }
@@ -100,21 +191,38 @@ class ProfileTab extends StatefulWidget {
 class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
   ProfileData data = const ProfileData();
   bool loaded = false;
-  late TabController tabs = TabController(length: 1, vsync: this);
+  late TabController tabs = TabController(length: _sections.length, vsync: this);
+
+  // Worked out once per load, so build() does no heavy work.
+  List<UsualSize> _sizes = const []; // at most one per garment: O(1) space
+  List<SavedBoard> _boards = const []; // O(saved items) space
+  List<Post> _savedPosts = const []; // O(saved items) space
+  Set<String> _dropped = const {}; // O(saved items) space, O(1) per check
+
+  /// On the pinned tab bar, to find where it sits in the scroll view.
+  final GlobalKey _tabsKey = GlobalKey();
 
   /// Goes up on every load, so an older answer that arrives late is ignored.
   int _ticket = 0;
 
-  /// Any store the tab shows changed: an edit, a follow, a save or a new post.
+  /// Any store the tab shows changed: an edit, a follow, a save, a new post,
+  /// a scan or another family member.
   late final Listenable _changes = Listenable.merge([
     ProfileStore.instance.revision,
     ShopStore.instance.revision,
     FollowStore.instance.revision,
     SavedStore.instance.revision,
     PostStore.instance.revision,
+    FamilyStore.instance.revision,
+    MeasurementStore.instance.revision,
+    ScanHistoryStore.instance.revision,
   ]);
 
   bool get _hasShop => data.shop != null;
+
+  List<_Section> get _sections => [if (_hasShop) _Section.posts, _Section.saved, _Section.boards];
+
+  String get _email => AuthService.instance.currentUser?.email ?? '';
 
   @override
   void initState() {
@@ -135,8 +243,16 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
   /// own answer, so those reloads wait it out.
   bool _refreshing = false;
 
+  /// Switching person bumps three stores in a row; this makes it one reload.
+  bool _reloadQueued = false;
+
   void _reload() {
-    if (!_refreshing) _load();
+    if (_refreshing || _reloadQueued) return;
+    _reloadQueued = true;
+    scheduleMicrotask(() {
+      _reloadQueued = false;
+      if (mounted && !_refreshing) _load();
+    });
   }
 
   Future<void> _refresh() async {
@@ -160,21 +276,31 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
     }
     if (!mounted || ticket != _ticket) return;
     setState(() {
+      final before = _sections;
       data = next;
-      _syncTabs();
+      final m = next.measurements;
+      _sizes = m == null ? const [] : ProfileHelpers.usualSizes(m, _fit);
+      _boards = ProfileHelpers.boardsOf(next.saved);
+      _savedPosts = [for (final s in next.saved) s.post]; // O(saved)
+      _dropped = {
+        for (final s in next.saved)
+          if (s.priceDropped) s.post.id,
+      };
+      _syncTabs(before);
       loaded = true;
     });
   }
 
-  /// Posts and Saved for a shop owner, Saved only for a shopper. The first
-  /// load opens on the first tab; after that, Saved stays selected when the
-  /// Posts tab comes or goes.
-  void _syncTabs() {
-    final count = _hasShop ? 2 : 1;
-    if (tabs.length == count) return;
-    final wasSaved = loaded && tabs.index == tabs.length - 1;
+  FitPreference get _fit => FitPreferenceCode.fromCode(data.profile?.fit);
+
+  /// The Posts tab comes or goes with the shop. The first load opens on the
+  /// first tab; after that, the chosen tab stays chosen.
+  void _syncTabs(List<_Section> before) {
+    final now = _sections;
+    if (tabs.length == now.length) return;
+    final kept = loaded ? now.indexOf(before[tabs.index]) : 0;
     final old = tabs;
-    tabs = TabController(length: count, vsync: this, initialIndex: wasSaved ? count - 1 : 0);
+    tabs = TabController(length: now.length, vsync: this, initialIndex: math.max(kept, 0));
     // The old TabBar still holds it until this frame is built.
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
@@ -191,73 +317,156 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
     if (mounted) _load();
   }
 
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
   /// Copies my name for sharing. There is no profile link yet (only posts
   /// have links), so it is the name and "on NAAP".
   Future<void> _shareProfile(String name) async {
     await Clipboard.setData(ClipboardData(text: AppStrings.shareProfileText(name)));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.copied)));
+    if (mounted) _say(AppStrings.copied);
+  }
+
+  /// The profile checklist. Each missing item opens the screen that fills it.
+  Future<void> _openChecklist(ProfileCompleteness completeness) async {
+    final check = await showCompletenessSheet(context, completeness);
+    if (check == null || !mounted) return;
+    switch (check) {
+      case ProfileCheck.photo:
+        _open(const ProfileSetupScreen(editing: true));
+      case ProfileCheck.email:
+        await _resendEmail();
+      case ProfileCheck.height:
+        _open(const HeightScreen(editing: true));
+      case ProfileCheck.measurements:
+        // A scan is saved under whoever is chosen, and this one is mine.
+        if (data.active != null) await FamilyStore.instance.setActive(_email, null);
+        if (mounted) _open(const BodyScanIntroScreen());
+      case ProfileCheck.fit:
+        _open(const FitScreen(editing: true));
+      case ProfileCheck.styles:
+        _open(const StyleScreen(editing: true));
+      case ProfileCheck.brands:
+        _open(const BrandScreen(editing: true));
+    }
+  }
+
+  Future<void> _resendEmail() async {
+    String message;
+    try {
+      await AuthService.instance.sendVerificationEmail();
+      message = AppStrings.verificationSent;
+    } on AuthException catch (e) {
+      message = e.message;
+    }
+    if (mounted) _say(message);
+  }
+
+  /// How tall the header is once it has closed.
+  double get _closedHeader => MediaQuery.paddingOf(context).top + kToolbarHeight;
+
+  /// The scroll offset where the tab bar reaches the header. O(1).
+  double? get _pinOffset {
+    final sliver = _tabsKey.currentContext?.findRenderObject();
+    if (sliver is! RenderSliver) return null;
+    return sliver.constraints.precedingScrollExtent - _closedHeader;
   }
 
   /// Tapping Posts or Saved selects that tab and scrolls the header away so
   /// the grid is in view, like Instagram.
-  void _showTab(int index) {
-    tabs.animateTo(index);
+  void _showSection(_Section section) {
+    tabs.animateTo(_sections.indexOf(section));
     final c = widget.scrollController;
-    if (c.hasClients) {
-      c.animateTo(c.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-    }
+    final to = _pinOffset;
+    if (!c.hasClients || to == null) return;
+    AppMotion.reduced(context) ? c.jumpTo(to) : c.animateTo(to, duration: AppMotion.normal, curve: AppMotion.move);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final user = AuthService.instance.currentUser;
-    final p = data.profile;
-    final name = (p?.name.isNotEmpty ?? false) ? p!.name : (user?.name ?? '');
-    final shop = data.shop;
-    final savedTab = _hasShop ? 1 : 0;
+  /// A tab was tapped. The tabs share one scroll view, so a tab opened from
+  /// deep inside another one starts from its top.
+  void _tabTapped(int _) {
+    HapticFeedback.selectionClick();
+    final c = widget.scrollController;
+    final pin = _pinOffset;
+    if (c.hasClients && pin != null && c.offset > pin) c.jumpTo(pin);
+  }
 
-    final stats = <Widget>[
-      if (shop != null) ...[
-        _Stat(
+  List<ProfileStat> _stats() {
+    final shop = data.shop;
+    final following =
+        ProfileStat(count: data.following, label: AppStrings.following, onTap: () => _open(const FollowingScreen()));
+    if (shop != null) {
+      return [
+        ProfileStat(
           count: data.posts.length,
           label: AppStrings.posts,
           // The grid holds at most this many, so a full grid means "or more".
           more: data.posts.length >= PostStore.profileGridLimit,
-          onTap: () => _showTab(0),
+          onTap: () => _showSection(_Section.posts),
         ),
         // The stored number on the shop, never counted on the fly. No tap
         // yet: there is no follower list.
-        _Stat(count: shop.followers, label: AppStrings.followers),
-      ],
-      _Stat(count: data.following, label: AppStrings.following, onTap: () => _open(const FollowingScreen())),
-      if (shop == null) _Stat(count: data.saved.length, label: AppStrings.tabSaved, onTap: () => _showTab(savedTab)),
+        ProfileStat(count: shop.followers, label: AppStrings.followers),
+        following,
+      ];
+    }
+    return [
+      following,
+      ProfileStat(count: data.saved.length, label: AppStrings.tabSaved, onTap: () => _showSection(_Section.saved)),
+      ProfileStat(
+          count: data.scans, label: AppStrings.scans, onTap: () => _open(ScanHistoryScreen(email: _email))),
     ];
+  }
 
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+  /// One block of the page. Each fades in 40 ms after the one above it, only
+  /// the first time it is built.
+  Widget _block(int step, Widget child) => SliverToBoxAdapter(
+        child: Entrance(
+          offset: 12,
+          duration: const Duration(milliseconds: 300),
+          delay: Duration(milliseconds: 40 * step),
+          child: child,
+        ),
+      );
+
+  Widget _nameBlock(String name, NaapUser? user, ProfileCompleteness? completeness) {
+    final type = Theme.of(context).textTheme;
+    final shop = data.shop;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              ProfileAvatar(name: name, photoPath: p?.photoPath, radius: 42),
-              const SizedBox(width: 12),
-              Expanded(child: Row(children: [for (final s in stats) Expanded(child: s)])),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+          Text(name, textAlign: TextAlign.center, style: type.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          if (completeness != null && !completeness.isComplete)
+            TextButton(
+              onPressed: () => _openChecklist(completeness),
+              child: Text(AppStrings.profileDone(completeness.count, completeness.total), textAlign: TextAlign.center),
+            )
+          else
+            AppSpacing.gapXxs,
           if (shop != null) ...[
-            if (shop.bio.isNotEmpty) Text(shop.bio, style: TextStyle(color: AppColors.textPrimary, height: 1.35)),
-            if (!shop.isApproved) const Padding(padding: EdgeInsets.only(top: 6), child: _PendingChip()),
+            if (shop.bio.isNotEmpty) Text(shop.bio, textAlign: TextAlign.center, style: type.bodyMedium),
+            if (!shop.isApproved) Padding(padding: const EdgeInsets.only(top: 6), child: _PendingChip()),
           ] else
-            Text(user?.email ?? '', style: TextStyle(color: AppColors.textSecondary)),
+            Text(user?.email ?? '',
+                textAlign: TextAlign.center, style: type.bodyMedium?.copyWith(color: AppColors.textSecondary)),
           if (user != null && !user.emailVerified) ...[
-            const SizedBox(height: 12),
+            AppSpacing.gapSm,
             VerifyEmailBanner(onVerified: () => setState(() {})),
           ],
-          const SizedBox(height: 12),
+          AppSpacing.gapXs,
+        ],
+      ),
+    );
+  }
+
+  Widget _actions(String name) {
+    final shop = data.shop;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 0),
+      child: Column(
+        children: [
+          StatsRow(stats: loaded ? _stats() : null),
+          AppSpacing.gapXs,
           Row(
             children: [
               Expanded(
@@ -266,7 +475,7 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
                   onPressed: () => _open(const ProfileSetupScreen(editing: true)),
                 ),
               ),
-              const SizedBox(width: 6),
+              AppSpacing.gapXs,
               Expanded(
                 // Never Sell on NAAP here: for a shopper that is the card
                 // below, so the same action never shows twice.
@@ -277,130 +486,165 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
             ],
           ),
           if (shop == null && loaded) ...[
-            const SizedBox(height: 12),
+            AppSpacing.gapXs,
             _SellCard(onTap: _openSignup),
           ],
         ],
       ),
     );
+  }
+
+  Widget _fitId(String name) {
+    final active = data.active;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+      child: !loaded
+          ? FitIdCard.skeleton()
+          : FitIdCard(
+              name: active?.name ?? name,
+              heightCm: active?.heightCm ?? data.profile?.heightCm,
+              measurements: data.measurements,
+              fit: _fit,
+              sizes: _sizes,
+              onOpen: () => _open(const MeasurementsScreen()),
+              onScan: () => _open(const BodyScanIntroScreen()),
+              onEnter: () => _open(const ManualMeasurementsScreen()),
+            ),
+    );
+  }
+
+  /// What the chosen tab shows, as a sliver.
+  Widget _content(_Section section) {
+    if (!loaded) return const SliverToBoxAdapter(child: PostGridSkeleton());
+    Widget empty(IconData icon, String title, String help) =>
+        SliverToBoxAdapter(child: ProfileEmpty(icon: icon, title: title, help: help));
+    return switch (section) {
+      _Section.posts => data.posts.isEmpty
+          ? empty(Icons.photo_camera_outlined, AppStrings.profileNoPosts, AppStrings.profileNoPostsHelp)
+          : PostGridSliver(key: const ValueKey(_Section.posts), posts: data.posts),
+      _Section.saved => _savedPosts.isEmpty
+          ? empty(Icons.bookmark_border, AppStrings.nothingSaved, AppStrings.profileNothingSavedHelp)
+          : PostGridSliver(key: const ValueKey(_Section.saved), posts: _savedPosts, dropped: _dropped),
+      _Section.boards => _boards.isEmpty
+          ? empty(Icons.dashboard_outlined, AppStrings.noBoards, AppStrings.noBoardsHelp)
+          : SliverToBoxAdapter(
+              child: SavedBoards(boards: _boards, onOpen: (b) => _open(SavedBoardScreen(board: b))),
+            ),
+    };
+  }
+
+  /// Empty room under a short tab, so the tab bar can always reach the top
+  /// and the page doesn't jump when the tabs have different lengths. O(1).
+  Widget _roomBelow(double closedHeader) {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final tabBar = _tabsKey.currentContext?.findRenderObject();
+        // The tab bar is above this, so it has been laid out already.
+        final used = tabBar is RenderSliver
+            ? constraints.precedingScrollExtent - tabBar.constraints.precedingScrollExtent
+            : constraints.viewportMainAxisExtent;
+        final room = constraints.viewportMainAxisExtent - closedHeader - used;
+        return SliverToBoxAdapter(child: SizedBox(height: math.max(room, 0)));
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = AuthService.instance.currentUser;
+    final p = data.profile;
+    final name = (p?.name.isNotEmpty ?? false) ? p!.name : (user?.name ?? '');
+    final completeness = !loaded
+        ? null
+        : ProfileHelpers.completeness(
+            profile: p,
+            emailVerified: user?.emailVerified ?? false,
+            measurements: data.myMeasurements,
+          );
+    final sections = _sections;
 
     final tabBar = TabBar(
       controller: tabs,
+      onTap: _tabTapped,
       labelColor: AppColors.navy,
       unselectedLabelColor: AppColors.textSecondary,
       indicatorColor: AppColors.navy,
       indicatorSize: TabBarIndicatorSize.tab,
       dividerColor: AppColors.border,
       tabs: [
-        if (_hasShop) Tab(icon: Icon(Icons.grid_on, semanticLabel: AppStrings.posts)),
-        Tab(icon: Icon(Icons.bookmark_border, semanticLabel: AppStrings.tabSaved)),
+        for (final s in sections)
+          switch (s) {
+            _Section.posts => Tab(icon: Icon(Icons.grid_on, semanticLabel: AppStrings.posts)),
+            _Section.saved => Tab(icon: Icon(Icons.bookmark_border, semanticLabel: AppStrings.tabSaved)),
+            _Section.boards => Tab(icon: Icon(Icons.dashboard_outlined, semanticLabel: AppStrings.boards)),
+          },
       ],
     );
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: [
-          // The tooltip is also what screen readers say for this button.
-          IconButton(
-            icon: const Icon(Icons.menu),
-            tooltip: AppStrings.settings,
-            onPressed: () => _open(const SettingsScreen()),
-          ),
-        ],
-      ),
       // Pull down past the top for fresh reads of everything on the tab.
-      // The pull lands on the grid inside the tabs, a few scroll views deep,
-      // so any vertical scroll may start it, not only the outer one.
       body: RefreshIndicator(
-        notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
         onRefresh: _refresh,
-        child: NestedScrollView(
+        child: CustomScrollView(
           // main_shell uses this for scroll to top.
           controller: widget.scrollController,
-          headerSliverBuilder: (context, _) => [
-            SliverToBoxAdapter(child: header),
-            // The tab bar stays at the top once the header has scrolled away.
-            SliverOverlapAbsorber(
-              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-              sliver: SliverPersistentHeader(pinned: true, delegate: _TabBarHeader(tabBar)),
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            HeroHeader(
+              name: name,
+              photoPath: p?.photoPath,
+              completeness: completeness,
+              onSettings: () => _open(const SettingsScreen()),
             ),
-          ],
-          body: TabBarView(
-            controller: tabs,
-            children: [
-              if (_hasShop)
-                _PostGrid(
-                  storageKey: 'profile-posts',
-                  posts: loaded ? data.posts : null,
-                  emptyIcon: Icons.photo_camera_outlined,
-                  emptyTitle: AppStrings.profileNoPosts,
-                  emptyHelp: AppStrings.profileNoPostsHelp,
-                ),
-              _PostGrid(
-                storageKey: 'profile-saved',
-                posts: loaded ? [for (final s in data.saved) s.post] : null, // O(saved)
-                emptyIcon: Icons.bookmark_border,
-                emptyTitle: AppStrings.nothingSaved,
-                emptyHelp: AppStrings.profileNothingSavedHelp,
+            _block(1, _nameBlock(name, user, completeness)),
+            _block(
+              1,
+              !loaded
+                  ? const SizedBox(height: AppSpacing.minTap)
+                  : FamilySwitcher(
+                      myName: name,
+                      myPhotoPath: p?.photoPath,
+                      members: data.family,
+                      activeId: data.active?.id,
+                      onChoose: (id) => FamilyStore.instance.setActive(_email, id),
+                      onAdd: () => _open(const FamilyScreen()),
+                    ),
+            ),
+            _block(2, _actions(name)),
+            _block(3, _fitId(name)),
+            _block(
+              4,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xs),
+                child: !loaded
+                    ? const SizedBox(height: AppSpacing.minTap)
+                    : Align(
+                        alignment: Alignment.centerLeft,
+                        child: StyleDna(
+                          styles: p?.styles ?? const [],
+                          brands: p?.brands ?? const [],
+                          onEdit: () => _open(const StyleScreen(editing: true)),
+                        ),
+                      ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One number on the profile: the count in bold with its label under it.
-/// The whole column is one tap target, at least 48 px tall, and a screen
-/// reader hears it as one item with the full number.
-class _Stat extends StatelessWidget {
-  final int count;
-  final String label;
-
-  /// Adds "+" when the real number may be bigger than [count].
-  final bool more;
-  final VoidCallback? onTap;
-
-  const _Stat({required this.count, required this.label, this.more = false, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = '${ProfileHelpers.compactCount(count)}${more ? '+' : ''}';
-    return Semantics(
-      label: AppStrings.profileStat(count, label),
-      button: onTap != null,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(shown,
-                    maxLines: 1, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                Text(label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: AppColors.textPrimary)),
-              ],
             ),
-          ),
+            // The tab bar stays under the header once the rest has scrolled away.
+            SliverPersistentHeader(key: _tabsKey, pinned: true, delegate: _TabBarHeader(tabBar)),
+            // Only this part rebuilds on a tab change, not the whole page.
+            ListenableBuilder(
+              listenable: tabs,
+              builder: (context, _) => _content(sections[tabs.index]),
+            ),
+            _roomBelow(_closedHeader),
+          ],
         ),
       ),
     );
   }
 }
 
-/// The grey, rounded, compact button under the bio, like Instagram's. It looks
-/// 36 px tall, but the tap target is padded to 48 px.
+/// The soft tinted button under the numbers: 44 px tall, with the tap target
+/// padded to 48 px.
 class _ProfileButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
@@ -412,13 +656,12 @@ class _ProfileButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.border,
-        foregroundColor: AppColors.textPrimary,
-        minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        backgroundColor: AppColors.blueSoft,
+        foregroundColor: AppColors.navy,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
       child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
@@ -436,7 +679,7 @@ class _SellCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppRadius.cardAll,
       side: BorderSide(color: AppColors.border),
     );
     return Semantics(
@@ -485,8 +728,6 @@ class _SellCard extends StatelessWidget {
 /// A small "Pending approval" chip under the bio while the team checks a
 /// new shop (US-046).
 class _PendingChip extends StatelessWidget {
-  const _PendingChip();
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -528,111 +769,4 @@ class _TabBarHeader extends SliverPersistentHeaderDelegate {
   // Cheap to rebuild, and it must follow the tabs and dark mode.
   @override
   bool shouldRebuild(_TabBarHeader oldDelegate) => true;
-}
-
-/// A 3 column grid of square cover photos with thin gaps, or a loading
-/// spinner, or the empty message. Built lazily: only the cells on screen
-/// exist, so memory is O(cells on screen), not O(posts).
-class _PostGrid extends StatelessWidget {
-  final String storageKey;
-
-  /// Null while loading.
-  final List<Post>? posts;
-  final IconData emptyIcon;
-  final String emptyTitle;
-  final String emptyHelp;
-
-  const _PostGrid({
-    required this.storageKey,
-    required this.posts,
-    required this.emptyIcon,
-    required this.emptyTitle,
-    required this.emptyHelp,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final list = posts;
-    final tile = (MediaQuery.sizeOf(context).width / 3 * MediaQuery.devicePixelRatioOf(context)).round();
-    return CustomScrollView(
-      key: PageStorageKey<String>(storageKey),
-      slivers: [
-        SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
-        if (list == null)
-          const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
-        else if (list.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: _EmptyGrid(icon: emptyIcon, title: emptyTitle, help: emptyHelp),
-          )
-        else
-          SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 1.5,
-              crossAxisSpacing: 1.5,
-            ),
-            itemCount: list.length,
-            itemBuilder: (context, i) => _GridCell(post: list[i], cacheWidth: tile),
-          ),
-      ],
-    );
-  }
-}
-
-/// One square cover photo, the same way the feed draws it: Post.coverBytes
-/// is decoded once per post and drawn at the cell's width (cacheWidth).
-class _GridCell extends StatelessWidget {
-  final Post post;
-  final int cacheWidth;
-
-  const _GridCell({required this.post, required this.cacheWidth});
-
-  @override
-  Widget build(BuildContext context) {
-    final bytes = post.coverBytes;
-    return Semantics(
-      button: true,
-      label: post.title,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PostScreen(postId: post.id))),
-        child: bytes == null
-            ? Container(color: AppColors.blueSoft, child: Icon(Icons.checkroom, color: AppColors.blue))
-            : Image.memory(bytes, fit: BoxFit.cover, cacheWidth: cacheWidth, gaplessPlayback: true),
-      ),
-    );
-  }
-}
-
-/// Instagram's empty grid: a big outlined icon in a ring, one bold line and
-/// one short grey line.
-class _EmptyGrid extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String help;
-
-  const _EmptyGrid({required this.icon, required this.title, required this.help});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 40, 32, 32),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.navy, width: 2)),
-            child: Icon(icon, size: 44, color: AppColors.navy),
-          ),
-          const SizedBox(height: 16),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.navy)),
-          const SizedBox(height: 6),
-          Text(help, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-        ],
-      ),
-    );
-  }
 }

@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
@@ -167,9 +168,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(AppStrings.aboutYou,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                const SizedBox(height: 24),
+                Text(AppStrings.aboutYou, style: Theme.of(context).textTheme.headlineLarge),
+                AppSpacing.gapXl,
                 Center(
                   child: GestureDetector(
                     onTap: _pickPhoto,
@@ -185,6 +185,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 const SizedBox(height: 24),
                 AppTextField(
                   controller: nameController,
+                  textInputAction: TextInputAction.done,
                   label: AppStrings.fullName,
                   icon: Icons.person_outline,
                   validator: Validators.name,

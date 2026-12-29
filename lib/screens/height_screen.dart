@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/profile_store.dart';
 import '../utils/unit_converter.dart';
 import '../widgets/height_ruler.dart';
+import '../widgets/ui/skeleton.dart';
 import '../widgets/primary_button.dart';
 
 /// US-012: pick height on a ruler or type it, in cm or ft/in. Height is always
@@ -85,17 +87,16 @@ class _HeightScreenState extends State<HeightScreen> {
       appBar: AppBar(title: Text(widget.editing ? AppStrings.editHeight : AppFlow.stepLabel(SetupStep.height))),
       body: SafeArea(
         child: !ready
-            ? const Center(child: CircularProgressIndicator())
+            ? Padding(padding: AppSpacing.page, child: Skeleton.box(height: 320))
             : Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(AppStrings.howTall,
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.navy)),
-              const SizedBox(height: 6),
+              Text(AppStrings.howTall, style: Theme.of(context).textTheme.headlineLarge),
+              AppSpacing.gapXs,
               Text(AppStrings.heightHelp, style: TextStyle(color: AppColors.textSecondary)),
-              const SizedBox(height: 20),
+              AppSpacing.gapLg,
               Center(
                 child: SegmentedButton<bool>(
                   segments: const [

@@ -67,6 +67,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 24),
                 AppTextField(
                   controller: emailController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _send(),
                   label: AppStrings.email,
                   icon: Icons.mail_outline,
                   keyboardType: TextInputType.emailAddress,

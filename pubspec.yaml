@@ -49,3 +49,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+  # US-060: Plus Jakarta Sans for headings and titles only (SIL Open Font
+  # License, see assets/fonts/OFL.txt). One variable font file covers every
+  # weight; body text and Nepali keep the phone's own font.
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf

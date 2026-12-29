@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
+import '../constants/app_motion.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../services/auth_service.dart';
 import '../services/profile_store.dart';
@@ -13,6 +15,9 @@ import 'post_screen.dart';
 
 /// US-010: animated logo while the app starts (under 3 seconds), then
 /// US-005: goes straight to the account if a session is still valid.
+/// US-060: the wordmark uses the theme's display type and rises 16 px as it
+/// fades in; the timings are the same as before, so the splash never waits
+/// longer than it did.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.firebaseReady});
 
@@ -34,7 +39,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     if (started) return;
     started = true;
     // Respect the phone's "remove animations" setting.
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = AppMotion.reduced(context);
     if (reduceMotion) {
       controller.value = 1;
     } else {
@@ -60,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     if (!mounted) return;
     final navigator = Navigator.of(context);
     navigator.pushReplacement(PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 400),
+      transitionDuration: AppMotion.slow,
       pageBuilder: (_, __, ___) => next,
       transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
     ));
@@ -80,6 +85,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -95,22 +101,17 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       NaapLogo(size: 112, progress: t),
-                      const SizedBox(height: 20),
+                      AppSpacing.gapLg,
                       Opacity(
                         opacity: wordOpacity,
                         child: Transform.translate(
-                          offset: Offset(0, 12 * (1 - wordOpacity)),
+                          offset: Offset(0, 16 * (1 - AppMotion.enter.transform(wordOpacity))),
                           child: Column(
                             children: [
-                              Text(AppStrings.appName,
-                                  style: TextStyle(
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1,
-                                      color: AppColors.navy)),
-                              SizedBox(height: 4),
+                              Text(AppStrings.appName, style: type.displayLarge?.copyWith(letterSpacing: 1)),
+                              AppSpacing.gapXxs,
                               Text('${AppStrings.appNameNepali} · ${AppStrings.measure}',
-                                  style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                                  style: type.bodyLarge?.copyWith(color: AppColors.textSecondary)),
                             ],
                           ),
                         ),
@@ -121,12 +122,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 32,
+                  bottom: AppSpacing.xxl,
                   child: Opacity(
                     opacity: (t / 0.6).clamp(0.0, 1.0),
                     child: Text(AppStrings.fromTeam,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        style: type.labelLarge?.copyWith(color: AppColors.textSecondary)),
                   ),
                 ),
               ],

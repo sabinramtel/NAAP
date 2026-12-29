@@ -23,6 +23,9 @@ class AppColors {
   /// The brand blue for gradients with white text on top. The same in both modes.
   static const Color brandBlue = Color(0xFF2563EB);
 
+  /// Text and icons on brandNavy and brandBlue. The same in both modes.
+  static const Color onBrand = Colors.white;
+
   static Color get blue => _dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
 
   /// Text and icons on a blue button.
@@ -36,5 +39,7 @@ class AppColors {
   static Color get textSecondary => _dark ? const Color(0xFF94A3B8) : const Color(0xFF4A5A77);
   static Color get border => _dark ? const Color(0xFF334155) : const Color(0xFFE0E7F1);
   static Color get error => _dark ? const Color(0xFFF87171) : const Color(0xFFC43D2B);
-  static Color get success => _dark ? const Color(0xFF34D399) : const Color(0xFF0E9F6E);
+  /// US-060: darker in light mode (was 0xFF0E9F6E, 3.4 to 1 on white), so
+  /// green text such as a scan's change in cm meets 4.5 to 1.
+  static Color get success => _dark ? const Color(0xFF34D399) : const Color(0xFF047857);
 }

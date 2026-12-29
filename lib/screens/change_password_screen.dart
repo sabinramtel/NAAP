@@ -64,6 +64,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               children: [
                 AppTextField(
                   controller: currentController,
+                  textInputAction: TextInputAction.next,
                   label: AppStrings.currentPassword,
                   icon: Icons.lock_outline,
                   isPassword: true,
@@ -72,6 +73,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: newController,
+                  textInputAction: TextInputAction.next,
                   label: AppStrings.newPassword,
                   icon: Icons.lock_reset,
                   isPassword: true,
@@ -86,6 +88,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: confirmController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _save(),
                   label: AppStrings.confirmPassword,
                   icon: Icons.lock_reset,
                   isPassword: true,

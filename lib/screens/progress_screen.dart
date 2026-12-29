@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_radius.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../models/body_measure.dart';
 import '../models/scan_record.dart';
@@ -12,10 +14,15 @@ import '../utils/length_units.dart';
 import '../utils/profile_helpers.dart';
 import '../utils/progress_series.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/ui/skeleton.dart';
+import '../widgets/ui/state_view.dart';
 
 /// US-044: a line chart of one measurement across every scan.
 /// Chips choose the measurement, a tap on the chart shows that scan's date
 /// and value, and with a single scan the screen asks for a second one.
+/// US-060: a shimmer chart on the first load, pull to refresh, the shared
+/// empty state with the scan button pinned at the bottom, and the chart in a
+/// RepaintBoundary so a tap repaints only the chart.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -60,12 +67,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.progress)),
       body: list == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Padding(
+              padding: AppSpacing.page,
+              child: Column(children: [Skeleton.box(height: 40), AppSpacing.gapLg, Skeleton.box(height: 240)]),
+            )
           : list.length < 2
               ? _NeedMoreScans(onScan: () => ScanFlow.start(context))
-              : ValueListenableBuilder<LengthUnit>(
-                  valueListenable: UnitStore.instance.unit,
-                  builder: (context, unit, _) => _chart(list, unit),
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ValueListenableBuilder<LengthUnit>(
+                    valueListenable: UnitStore.instance.unit,
+                    builder: (context, unit, _) => _chart(list, unit),
+                  ),
                 ),
     );
   }
@@ -76,11 +89,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final change = series.change;
     final changeText = '${change > 0 ? '+' : change < 0 ? '−' : ''}${LengthUnits.format(change.abs(), unit)}';
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppSpacing.page,
       children: [
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
           children: [
             for (final m in BodyMeasure.scanned)
               ChoiceChip(
@@ -93,10 +107,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 20),
-        Text(AppStrings.changeSinceFirst(changeText),
-            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.navy)),
-        const SizedBox(height: 12),
+        AppSpacing.gapLg,
+        Text(AppStrings.changeSinceFirst(changeText), style: Theme.of(context).textTheme.titleMedium),
+        AppSpacing.gapSm,
         AspectRatio(
           aspectRatio: 1.4,
           child: LayoutBuilder(
@@ -106,20 +119,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     (box.maxWidth - _ProgressPainter.padLeft - _ProgressPainter.padRight);
                 setState(() => selected = series.nearestIndex(x.clamp(0.0, 1.0)));
               },
-              child: CustomPaint(
-                size: Size(box.maxWidth, box.maxHeight),
-                painter: _ProgressPainter(series: series, unit: unit, selected: pick),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(box.maxWidth, box.maxHeight),
+                  painter: _ProgressPainter(series: series, unit: unit, selected: pick),
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.gapSm,
         if (pick == null)
           Text(AppStrings.tapAPoint, style: TextStyle(color: AppColors.textSecondary))
         else
           Card(
-            elevation: 0,
             color: AppColors.blueSoft,
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.cardAll),
             child: ListTile(
               leading: Icon(Icons.event, color: AppColors.blue),
               title: Text(ProfileHelpers.formatDate(series.points[pick].date)),
@@ -139,17 +154,19 @@ class _NeedMoreScans extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.show_chart, size: 56, color: AppColors.textSecondary),
-          const SizedBox(height: 16),
-          Text(AppStrings.needSecondScan, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
-          const SizedBox(height: 24),
-          PrimaryButton(label: AppStrings.startBodyScan, onPressed: onScan),
-        ],
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.screen),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: StateView(icon: Icons.show_chart, title: AppStrings.progress, message: AppStrings.needSecondScan),
+              ),
+            ),
+            PrimaryButton(label: AppStrings.startBodyScan, onPressed: onScan),
+          ],
+        ),
       ),
     );
   }
@@ -202,8 +219,9 @@ class _ProgressPainter extends CustomPainter {
     for (var i = 0; i < series.points.length; i++) {
       final isSelected = i == selected;
       canvas.drawCircle(at(i), isSelected ? 8 : 5, Paint()..color = isSelected ? AppColors.tape : AppColors.blue);
+      // A ring in the card colour, so dark mode has no white dots.
       canvas.drawCircle(at(i), isSelected ? 8 : 5, Paint()
-        ..color = Colors.white
+        ..color = AppColors.card
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2);
     }

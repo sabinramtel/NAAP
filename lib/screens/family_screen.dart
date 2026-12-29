@@ -2,16 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_radius.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../models/family_member.dart';
 import '../services/auth_service.dart';
 import '../services/family_store.dart';
 import '../services/scan_flow.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/ui/skeleton.dart';
+import '../widgets/ui/state_view.dart';
 
 /// US-043: family profiles. Add a person with their name, relationship and
 /// height, choose them to shop for or scan them, and delete them with all
 /// their data.
+/// US-060: a large title that shrinks as you scroll, shimmer rows on the
+/// first load, pull to refresh, the shared empty state, and a themed form
+/// with Next and Done on the keyboard.
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
 
@@ -95,43 +102,67 @@ class _FamilyScreenState extends State<FamilyScreen> {
   @override
   Widget build(BuildContext context) {
     final me = AuthService.instance.currentUser?.name ?? '';
+    final Widget content;
+    if (loading) {
+      content = SliverList.builder(itemCount: 3, itemBuilder: (_, __) => const Skeleton.listTile());
+    } else {
+      // Me first, then each person: O(family members), built lazily.
+      content = SliverList.builder(
+        itemCount: members.length + 1,
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return _PersonTile(
+              title: '${AppStrings.me} ($me)',
+              subtitle: null,
+              selected: activeId == null,
+              onTap: () => _choose(null, AppStrings.me),
+            );
+          }
+          final m = members[i - 1];
+          return _PersonTile(
+            title: m.name,
+            subtitle: '${AppStrings.relationName(m.relation)} · ${m.heightCm} cm',
+            selected: activeId == m.id,
+            onTap: () => _choose(m.id, m.name),
+            onScan: () => _scan(m),
+            onDelete: () => _delete(m),
+          );
+        },
+      );
+    }
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.familyProfiles)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.person_add_alt_1),
         label: Text(AppStrings.addPerson),
       ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-              children: [
-                Text(AppStrings.familyHelp, style: TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(height: 16),
-                _PersonTile(
-                  title: '${AppStrings.me} ($me)',
-                  subtitle: null,
-                  selected: activeId == null,
-                  onTap: () => _choose(null, AppStrings.me),
-                ),
-                if (members.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: Text(AppStrings.noFamilyYet,
-                        textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-                  ),
-                for (final m in members)
-                  _PersonTile(
-                    title: m.name,
-                    subtitle: '${AppStrings.relationName(m.relation)} · ${m.heightCm} cm',
-                    selected: activeId == m.id,
-                    onTap: () => _choose(m.id, m.name),
-                    onScan: () => _scan(m),
-                    onDelete: () => _delete(m),
-                  ),
-              ],
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverAppBar.large(title: Text(AppStrings.familyProfiles)),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.md),
+              sliver: SliverToBoxAdapter(
+                child: Text(AppStrings.familyHelp,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+              ),
             ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+              sliver: content,
+            ),
+            if (!loading && members.isEmpty)
+              SliverToBoxAdapter(
+                child: StateView(
+                    icon: Icons.group_outlined, title: AppStrings.noFamilyTitle, message: AppStrings.noFamilyYet),
+              ),
+            // Room for the Add person button, so it never covers the last person.
+            const SliverToBoxAdapter(child: SizedBox(height: 96)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -156,25 +187,26 @@ class _PersonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       color: selected ? AppColors.blueSoft : AppColors.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.cardAll,
         side: BorderSide(color: selected ? AppColors.blue : AppColors.border),
       ),
       child: ListTile(
         onTap: onTap,
         leading: Icon(selected ? Icons.check_circle : Icons.person_outline,
             color: selected ? AppColors.blue : AppColors.textSecondary),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: subtitle == null ? null : Text(subtitle!),
+        title: Text(title,
+            maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: subtitle == null ? null : Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: onScan == null
             ? null
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(tooltip: AppStrings.scanThisPerson, icon: const Icon(Icons.accessibility_new), onPressed: onScan),
+                  IconButton(
+                      tooltip: AppStrings.scanThisPerson, icon: const Icon(Icons.accessibility_new), onPressed: onScan),
                   IconButton(tooltip: AppStrings.delete, icon: const Icon(Icons.delete_outline), onPressed: onDelete),
                 ],
               ),
@@ -207,7 +239,8 @@ class _AddPersonSheetState extends State<_AddPersonSheet> {
   }
 
   Future<void> _save() async {
-    if (!formKey.currentState!.validate()) return;
+    // The keyboard's Done key and the button both save, so ignore a second tap.
+    if (saving || !formKey.currentState!.validate()) return;
     setState(() => saving = true);
     await FamilyStore.instance.add(
       widget.email,
@@ -221,47 +254,50 @@ class _AddPersonSheetState extends State<_AddPersonSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(
+          AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom),
       child: Form(
         key: formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(AppStrings.addPerson, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 16),
+            Text(AppStrings.addPerson, style: Theme.of(context).textTheme.titleLarge),
+            AppSpacing.gapMd,
             TextFormField(
               controller: name,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(labelText: AppStrings.fullName, border: const OutlineInputBorder()),
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: AppStrings.fullName),
               validator: (v) => (v ?? '').trim().isEmpty ? AppStrings.enterPersonName : null,
             ),
-            const SizedBox(height: 14),
+            AppSpacing.gapMd,
             DropdownButtonFormField<Relation>(
               initialValue: relation,
-              decoration: InputDecoration(labelText: AppStrings.relationship, border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: AppStrings.relationship),
               items: [
                 for (final r in Relation.values) DropdownMenuItem(value: r, child: Text(AppStrings.relationName(r))),
               ],
               onChanged: (r) => setState(() => relation = r ?? relation),
             ),
-            const SizedBox(height: 14),
+            AppSpacing.gapMd,
             TextFormField(
               controller: height,
               keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _save(),
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 labelText: AppStrings.height,
                 suffixText: 'cm',
                 helperText: AppStrings.familyHeightHelp,
-                border: const OutlineInputBorder(),
               ),
               validator: (v) {
                 final cm = int.tryParse((v ?? '').trim());
                 return cm == null || !FamilyMember.isHeightValid(cm) ? AppStrings.familyHeightRange : null;
               },
             ),
-            const SizedBox(height: 20),
+            AppSpacing.gapLg,
             PrimaryButton(label: AppStrings.save, loading: saving, onPressed: _save),
           ],
         ),
