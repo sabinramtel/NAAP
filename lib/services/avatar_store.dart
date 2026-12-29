@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/avatar.dart';
 import '../repo/avatar_repo.dart';
-import '../utils/pick.dart';
+import '../utils/avatar_mesh.dart';
 import 'auth_service.dart';
 import 'family_store.dart';
 import 'measurement_store.dart';

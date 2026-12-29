@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
-import '../../utils/pick.dart';
+import '../../utils/avatar_mesh.dart';
 import '../../utils/length_units.dart';
 
 /// US-072: rings round the avatar where I was measured, at the chest, waist

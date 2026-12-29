@@ -39,11 +39,11 @@ class _EditRow {
   static String _text(double? v) => v == null ? '' : (v == v.roundToDouble() ? v.toInt().toString() : '$v');
 
   SizeChartRow toRow() => SizeChartRow(
-    size: size.text.trim(),
-    chest: double.tryParse(chest.text.trim()),
-    waist: double.tryParse(waist.text.trim()),
-    hip: double.tryParse(hip.text.trim()),
-  );
+        size: size.text.trim(),
+        chest: double.tryParse(chest.text.trim()),
+        waist: double.tryParse(waist.text.trim()),
+        hip: double.tryParse(hip.text.trim()),
+      );
 
   void dispose() {
     size.dispose();
@@ -137,14 +137,14 @@ class _SizeChartUploadScreenState extends State<SizeChartUploadScreen> {
   }
 
   Widget _cell(TextEditingController c, {bool number = true}) => SizedBox(
-    width: 72,
-    child: TextField(
-      controller: c,
-      keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-      textAlign: TextAlign.center,
-      decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-    ),
-  );
+        width: 72,
+        child: TextField(
+          controller: c,
+          keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          textAlign: TextAlign.center,
+          decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {

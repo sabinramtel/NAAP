@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
-import '../../utils/pick.dart';
+import '../../utils/avatar_mesh.dart';
 
 /// US-070: the 3D avatar, turned by dragging left or right. It stays at the
 /// angle where it is let go (AC2) and faces forward again on a double-tap
@@ -186,9 +186,9 @@ class _AvatarPainter extends CustomPainter {
   @override
   bool shouldRepaint(_AvatarPainter old) =>
       old.yaw != yaw ||
-          old.mesh != mesh ||
-          old.skin != skin ||
-          old.hair != hair ||
-          old.garment != garment ||
-          old.areas != areas;
+      old.mesh != mesh ||
+      old.skin != skin ||
+      old.hair != hair ||
+      old.garment != garment ||
+      old.areas != areas;
 }
