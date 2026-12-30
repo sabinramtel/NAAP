@@ -7,13 +7,14 @@ import '../../utils/avatar_mesh.dart';
 import 'avatar_view.dart';
 
 /// US-076: my avatar in a pose I pick, standing, walking or arms raised
-/// (AC1), moving smoothly into it in well under a second (AC2). A garment
-/// being tried on moves with the body, because it is built into the same
-/// mesh (AC3). The pose lives only in this widget, so leaving the screen
+/// (AC1), easing into it in 700 ms with the feet on the floor (AC2). A
+/// garment being tried on moves with the body, because it follows the same
+/// joints (AC3). The pose lives only in this widget, so leaving the screen
 /// and coming back starts standing again (AC4).
 ///
-/// During the move the mesh is rebuilt every frame from the blended pose:
-/// O(triangles) a frame, about 2,500, a few milliseconds on a 4 GB phone.
+/// During the move each frame bends the joints to the blended pose, O(points
+/// + triangles). The body is never fitted again, and two sets of lists take
+/// turns, so nothing new is allocated for the points.
 class PosedAvatar extends StatefulWidget {
   final AvatarShape shape;
   final Avatar avatar;
@@ -46,24 +47,32 @@ class _PosedAvatarState extends State<PosedAvatar> with SingleTickerProviderStat
   AvatarPose _from = AvatarPose.standing;
   AvatarPose _to = AvatarPose.standing;
   late AvatarMesh mesh = _build(current);
+  AvatarMesh? _spare; // the last one drawn, written over by the next
 
   late final AnimationController _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))
     ..addListener(() {
       final t = Curves.easeInOutCubic.transform(_move.value);
       setState(() {
-        current = AvatarPose.lerp(_from, _to, t);
-        mesh = _build(current);
+        _bend(AvatarPose.lerp(_from, _to, t));
       });
     });
 
   AvatarMesh _build(AvatarPose p) =>
       AvatarMesh.build(widget.shape, hair: widget.avatar.hair, pose: p, garment: widget.garment);
 
+  void _bend(AvatarPose p) {
+    current = p;
+    final next = mesh.withPose(p, reuse: _spare);
+    _spare = mesh;
+    mesh = next;
+  }
+
   @override
   void didUpdateWidget(PosedAvatar old) {
     super.didUpdateWidget(old);
     if (old.shape != widget.shape || old.garment != widget.garment || old.avatar.hair != widget.avatar.hair) {
       mesh = _build(current);
+      _spare = null;
     }
   }
 
@@ -80,10 +89,7 @@ class _PosedAvatarState extends State<PosedAvatar> with SingleTickerProviderStat
     _from = current;
     _to = next.pose;
     if (MediaQuery.of(context).disableAnimations) {
-      setState(() {
-        current = _to;
-        mesh = _build(current);
-      });
+      setState(() => _bend(_to));
       return;
     }
     _move.forward(from: 0);
@@ -140,7 +146,7 @@ class PosePicker extends StatelessWidget {
           showSelectedIcon: false,
           segments: [
             for (final p in PoseName.values)
-              ButtonSegment<PoseName>(value: p, icon: Icon(icon(p)), label: Text(label(p))),
+              ButtonSegment<PoseName>(value: p, icon: Icon(icon(p)), label: FittedBox(fit: BoxFit.scaleDown, child: Text(label(p), maxLines: 1, softWrap: false))),
           ],
           selected: {selected},
           onSelectionChanged: (s) => onChanged(s.first),

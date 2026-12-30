@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/avatar.dart';
 import '../repo/avatar_repo.dart';
 import '../utils/avatar_mesh.dart';
+import '../utils/body_model.dart';
 import 'auth_service.dart';
 import 'family_store.dart';
 import 'measurement_store.dart';
@@ -63,10 +64,14 @@ class AvatarStore {
   /// the height from the profile (US-069 AC1, AC2). Null before there are
   /// any measurements. Without a saved height it is worked out from the
   /// inseam, which is about 45% of height.
+  ///
+  /// It also waits for the 3D body to be read from the app's files, so every
+  /// screen that has a shape can build the avatar straight away.
   Future<AvatarShape?> shape() async {
     final email = AuthService.instance.currentUser?.email ?? '';
     final (profile, m) = await (ProfileStore.instance.load(email), MeasurementStore.instance.load(email)).wait;
     if (m == null) return null;
+    await BodyModel.load();
     final height = profile?.heightCm ?? (m.inseam / 0.45).round();
     return AvatarShape.from(m, height);
   }

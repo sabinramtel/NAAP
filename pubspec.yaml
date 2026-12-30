@@ -60,6 +60,10 @@ flutter:
   assets:
     - assets/icon/
     - assets/images/
+    # US-022: product photos named by product id, such as p23.jpg.
+    - assets/images/products/
+    # US-069: the 3D body for the avatar. CC0 data from MakeHuman.
+    - assets/avatar/naap_body.bin
   # US-060: Plus Jakarta Sans for headings and titles only (SIL Open Font
   # License, see assets/fonts/OFL.txt). One variable font file covers every
   # weight; body text and Nepali keep the phone's own font.
