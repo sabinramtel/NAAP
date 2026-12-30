@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:naap/utils/avatar_mesh.dart';
+import 'package:naap/utils/body_model.dart';
 
 void main() {
+  // The body is a file in the app; the screens wait for it the same way.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(BodyModel.load);
+
   const shape = AvatarShape(heightCm: 170, chest: 96, waist: 82, hip: 98, shoulder: 44, inseam: 78);
 
   test('an ellipse built for a girth measures that girth round', () {
@@ -14,7 +19,7 @@ void main() {
 
   test('the body is small enough to turn smoothly', () {
     final mesh = AvatarMesh.build(shape);
-    expect(mesh.triangleCount, lessThan(4000));
+    expect(mesh.triangleCount, lessThan(26000));
     expect(mesh.parts.length, mesh.triangleCount);
     for (final i in mesh.triangles) {
       expect(i, inInclusiveRange(0, mesh.points.length - 1));

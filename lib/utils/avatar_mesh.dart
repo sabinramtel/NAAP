@@ -1,6 +1,10 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import '../models/measurements.dart';
+import 'avatar_outfit.dart';
+import 'body_fit.dart';
+import 'body_model.dart';
 import 'size_recommender.dart';
 
 /// A point in 3D, in centimetres. y goes up from the floor, x to the
@@ -21,13 +25,14 @@ class Vec3 {
   double get length => math.sqrt(x * x + y * y + z * z);
 }
 
-/// Which colour a triangle is painted with. The garment parts are split by
-/// body area so the fit map can colour each one (US-079).
-enum MeshPart { skin, hair, garment, garmentChest, garmentWaist, garmentHip }
+/// Which colour a triangle is painted with. The shirt and shorts are the
+/// avatar's own clothes. The garment parts are split by body area so the fit
+/// map can colour each one (US-079).
+enum MeshPart { skin, hair, shirt, shorts, garment, garmentChest, garmentWaist, garmentHip }
 
 extension MeshPartArea on MeshPart {
-  /// The body area a garment triangle covers, or null for skin, hair and
-  /// garment parts away from the measured areas (sleeves, legs).
+  /// The body area a garment triangle covers, or null for skin, hair, the
+  /// avatar's own clothes and garment parts away from the measured areas (sleeves, legs).
   String? get area => switch (this) {
         MeshPart.garmentChest => 'chest',
         MeshPart.garmentWaist => 'waist',
@@ -38,9 +43,9 @@ extension MeshPartArea on MeshPart {
   bool get isGarment => index >= MeshPart.garment.index;
 }
 
-/// A pose for the avatar (US-076), as joint angles in radians. Each limb
-/// turns round its own joint (shoulder or hip), so posing costs
-/// O(points in the limb) and needs no skeleton file.
+/// A pose for the avatar (US-076), as joint angles in radians. The body
+/// bends at its shoulders, elbows, hips and knees, each point following the
+/// bones it belongs to, so posing costs O(points).
 class AvatarPose {
   /// How far the left leg swings forward; the right swings back as far.
   final double legSwing;
@@ -97,6 +102,20 @@ class GarmentLayer {
   final double sleeveCm;
 
   const GarmentLayer({required this.garment, required this.roomCm, required this.lengthCm, this.sleeveCm = 0});
+
+  /// Compared by value, so the same garment is only cut out once.
+  @override
+  bool operator ==(Object other) =>
+      other is GarmentLayer &&
+      other.garment == garment &&
+      other.lengthCm == lengthCm &&
+      other.sleeveCm == sleeveCm &&
+      other.roomCm.length == roomCm.length &&
+      roomCm.entries.every((e) => other.roomCm[e.key] == e.value);
+
+  @override
+  int get hashCode => Object.hash(
+      garment, lengthCm, sleeveCm, Object.hashAllUnordered([for (final e in roomCm.entries) Object.hash(e.key, e.value)]));
 }
 
 /// The body sizes an avatar is built from (US-069). Girths and lengths in cm.
@@ -125,36 +144,168 @@ class AvatarShape {
         shoulder: m.shoulder,
         inseam: m.inseam,
       );
+
+  /// Compared by value, so the same person is only fitted once.
+  @override
+  bool operator ==(Object other) =>
+      other is AvatarShape &&
+      other.heightCm == heightCm &&
+      other.chest == chest &&
+      other.waist == waist &&
+      other.hip == hip &&
+      other.shoulder == shoulder &&
+      other.inseam == inseam;
+
+  @override
+  int get hashCode => Object.hash(heightCm, chest, waist, hip, shoulder, inseam);
 }
 
 /// Hair styles for the avatar (US-071 AC3).
 enum HairStyle { none, short, long, bun }
 
-/// A faceless 3D body built on the phone from the measurements (US-069,
-/// US-071 AC1). There is no model file to download: the body is a set of
-/// rings, one ellipse per height, whose distance round matches the measured
-/// girth, joined into triangles.
+/// The last few results of a slow step, the oldest dropped first. O(size).
+class _Recent<K, V> {
+  final int size;
+  final Map<K, V> _kept = {};
+
+  _Recent(this.size);
+
+  V get(K key, V Function() make) {
+    final value = _kept.remove(key) ?? make();
+    _kept[key] = value; // now the newest
+    if (_kept.length > size) _kept.remove(_kept.keys.first);
+    return value;
+  }
+}
+
+/// A real human body with no face, made on the phone from the measurements
+/// (US-069, US-071 AC1). It is always dressed.
 ///
-/// Building it is O(rings x segments), about 2,500 triangles, which takes a
-/// few milliseconds; drawing it turns those triangles each frame.
+/// There are three steps, and each one is kept so the next can run again
+/// without it:
+///  1. Fit: the body in BodyModel shaped to the measurements. Once a person.
+///  2. Outfit: the clothes and hair cut out and laid over it. Once a garment.
+///  3. Pose: the joints bent, O(points + triangles). Once a pose.
+/// Turning the avatar runs none of them; see AvatarRenderer.
 class AvatarMesh {
-  final List<Vec3> points;
+  final AvatarOutfit outfit;
+  final AvatarPose pose;
+
+  /// Points and their directions, x, y, z each, in cm with the feet on the
+  /// floor.
+  final Float32List positions;
+  final Float32List normals;
+
+  /// 1 for a triangle that a skirt covers in this pose, or null with no skirt.
+  final Uint8List? hidden;
+
+  /// How far the body was moved up or down to put the feet on the floor.
+  final double floor;
+
+  AvatarMesh._(this.outfit, this.pose, this.positions, this.normals, this.hidden, this.floor);
+
+  static final _Recent<AvatarShape, BodyFit> _fits = _Recent(4);
+  static final _Recent<(AvatarShape, HairStyle, GarmentLayer?), AvatarOutfit> _outfits = _Recent(6);
+
+  // Working space for the bent body, used again for every pose.
+  static Float32List _body = Float32List(0);
+  static Float32List _bodyNormals = Float32List(0);
+
+  double get heightCm => outfit.fit.height;
+
+  int get triangleCount => outfit.triangles.length ~/ 3;
 
   /// Three indexes into [points] per triangle.
-  final List<int> triangles;
+  List<int> get triangles => outfit.triangles;
 
-  /// The part each triangle belongs to, so hair can be coloured apart.
-  final List<MeshPart> parts;
+  /// The part each triangle belongs to.
+  List<MeshPart> get parts => outfit.parts;
 
-  /// US-072: a ring of points round the body at the chest, waist and hip.
-  final Map<String, List<Vec3>> rings;
-  final double heightCm;
+  /// [positions] as points, for tests and simple uses.
+  late final List<Vec3> points = [
+    for (var i = 0; i < positions.length; i += 3) Vec3(positions[i], positions[i + 1], positions[i + 2]),
+  ];
 
-  const AvatarMesh._(this.points, this.triangles, this.parts, this.rings, this.heightCm);
+  /// The heights of the measured lines above the floor.
+  late final Map<String, double> lineHeights = {
+    'chest': outfit.fit.chestY - floor,
+    'waist': outfit.fit.waistY - floor,
+    'hip': outfit.fit.hipY - floor,
+  };
 
-  int get triangleCount => triangles.length ~/ 3;
+  /// US-072: a ring round the bare body at the chest, waist and hip, just
+  /// outside the skin.
+  late final Map<String, List<Vec3>> rings = {
+    for (final e in lineHeights.entries) e.key: _bodyRing(e.value),
+  };
 
-  static const int _segments = 20;
+  List<Vec3> _bodyRing(double y) {
+    final cz = outfit.fit.cz;
+    const n = 96;
+    final reach = Slice.reach(
+        Slice.hull(Slice.cut(outfit.fit.points, BodyModel.instance.torsoTriangles, y + floor)), n, cz);
+    return [
+      for (var i = 0; i < n; i++) _around(i, n, reach[i] * 1.04, y, cz),
+    ];
+  }
+
+  static Vec3 _around(int i, int n, double r, double y, double cz) {
+    final a = -math.pi + 2 * math.pi * i / n;
+    return Vec3(math.sin(a) * r, y, cz + math.cos(a) * r);
+  }
+
+  /// The measured lines as they are drawn: smooth loops outside the clothes
+  /// in this pose. O(triangles), worked out the first time they are shown.
+  late final Map<String, List<Vec3>> lines = {
+    for (final e in lineHeights.entries) e.key: _outerRing(e.value),
+  };
+
+  late final Uint16List _torso = () {
+    final t = outfit.triangles, arm = outfit.arm;
+    final out = <int>[];
+    for (var i = 0; i < t.length; i += 3) {
+      if (hidden != null && hidden![i ~/ 3] == 1 || parts[i ~/ 3] == MeshPart.hair) continue;
+      if (arm[t[i]] < 0.3 && arm[t[i + 1]] < 0.3 && arm[t[i + 2]] < 0.3) out.addAll([t[i], t[i + 1], t[i + 2]]);
+    }
+    return Uint16List.fromList(out);
+  }();
+
+  List<Vec3> _outerRing(double y) {
+    final cz = outfit.fit.cz;
+    const n = 96;
+    final far = Float64List(n);
+    for (final dy in const [-1.5, 0.0, 1.5]) {
+      final r = Slice.reach(Slice.hull(Slice.cut(positions, _torso, y + dy)), n, cz);
+      for (var i = 0; i < n; i++) {
+        far[i] = math.max(far[i], r[i] + 0.7);
+      }
+    }
+    return [for (var i = 0; i < n; i++) _around(i, n, far[i], y, cz)];
+  }
+
+  /// Points of each arm near a measured line, so the line can pass behind an
+  /// arm that hangs in front of it. Two lists, one for each side.
+  late final Map<String, List<List<Vec3>>> armsAt = {
+    for (final e in lineHeights.entries)
+      e.key: [
+        for (final side in const [1.0, -1.0])
+          [
+            for (var i = 0; i < outfit.pointCount; i++)
+              if (outfit.arm[i] > 0.6 && outfit.armSide[i] == side && (positions[3 * i + 1] - e.value).abs() < 2.5)
+                Vec3(positions[3 * i], e.value, positions[3 * i + 2]),
+          ],
+      ],
+  };
+
+  /// The farthest any point is from the middle, so the avatar can turn all
+  /// the way round without leaving the screen.
+  late final double radius = () {
+    var far = 0.0;
+    for (var i = 0; i < positions.length; i += 3) {
+      far = math.max(far, positions[i] * positions[i] + positions[i + 2] * positions[i + 2]);
+    }
+    return math.sqrt(far);
+  }();
 
   /// The semi-axes (half width, half depth) of an ellipse with the given
   /// distance round it, when the depth is [depthRatio] of the width.
@@ -170,412 +321,125 @@ class AvatarMesh {
   static double perimeter(double a, double b) =>
       math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b)));
 
-  /// Builds the body, posed (US-076) and, for try-on, wearing [garment]
-  /// (US-077). Skin hidden under the garment is left out, so the painter's
-  /// sort can't show it through the cloth and there are fewer triangles.
+  /// The body fitted to [s], from the cache after the first time.
+  static BodyFit fit(AvatarShape s) => _fits.get(
+      s,
+      () => BodyFit.build(
+          height: s.heightCm, chest: s.chest, waist: s.waist, hip: s.hip, shoulder: s.shoulder, inseam: s.inseam));
+
+  /// Builds the avatar, posed (US-076) and dressed. For try-on, [garment]
+  /// takes the place of the matching piece of its own clothes (US-077).
+  /// Needs BodyModel.load() to have finished.
   static AvatarMesh build(
     AvatarShape s, {
     HairStyle hair = HairStyle.short,
     AvatarPose pose = AvatarPose.standing,
     GarmentLayer? garment,
   }) {
-    final b = _Builder();
-    final h = s.heightCm;
-    final crotch = s.inseam.clamp(h * 0.38, h * 0.52).toDouble();
-    final hipY = crotch + h * 0.05;
-    final waistY = h * 0.62;
-    final chestY = h * 0.72;
-    final shoulderY = h * 0.815;
-    final neckY = h * 0.855;
-    final g = garment;
+    final outfit = _outfits.get((s, hair, garment), () => AvatarOutfit.build(fit(s), hair, garment));
+    return _bend(outfit, pose, null);
+  }
 
-    // Where the garment covers the body, from its lowest to its highest point.
-    var coverLow = double.infinity;
-    var coverHigh = double.negativeInfinity;
-    var legHem = double.infinity; // legs are covered above this height
-    var sleeveEnd = double.infinity; // arms are covered above this height
-    if (g != null) {
-      switch (g.garment) {
-        case Garment.top:
-          coverLow = math.max(crotch, shoulderY - g.lengthCm);
-          coverHigh = shoulderY;
-        case Garment.dress:
-          coverLow = crotch;
-          coverHigh = shoulderY;
-          legHem = math.max(h * 0.05, shoulderY - g.lengthCm);
-        case Garment.jeans:
-          coverLow = crotch;
-          coverHigh = waistY;
-          legHem = math.max(h * 0.015, crotch - g.lengthCm);
-      }
-      if (g.garment != Garment.jeans && g.sleeveCm > 0) sleeveEnd = math.max(h * 0.48, shoulderY - g.sleeveCm);
+  /// The same person and clothes in another pose. [reuse] is an avatar no
+  /// longer on screen whose lists can be written over, so moving into a pose
+  /// makes no garbage.
+  AvatarMesh withPose(AvatarPose pose, {AvatarMesh? reuse}) =>
+      _bend(outfit, pose, reuse != null && !identical(reuse, this) && identical(reuse.outfit, outfit) ? reuse : null);
+
+  /// Pushes the lower part of a loose shirt out round the swinging legs.
+  /// O(points of the shirt + leg triangles).
+  static void _drape(BodyFit fit, OutfitPiece piece, Float32List body, Float32List out) {
+    final from = 3 * piece.at, to = 3 * (piece.at + piece.count);
+    var low = double.infinity;
+    for (var i = from; i < to; i += 3) {
+      low = math.min(low, out[i + 1]);
     }
-    bool open(double lo, double hi) => !(lo >= coverLow - 0.01 && hi <= coverHigh + 0.01);
+    final high = fit.waistY;
+    if (low >= high - 2) return;
+    final legs = Outline(body, BodyModel.instance.torsoTriangles, low - 0.5, high, fit.cz, rows: 12);
+    for (var i = from; i < to; i += 3) {
+      final y = out[i + 1];
+      if (y >= high || piece.arm[(i - from) ~/ 3] > 0.3) continue;
+      final x = out[i], z = out[i + 2] - fit.cz;
+      final r = math.sqrt(x * x + z * z);
+      final need = legs.at(y, math.atan2(x, z)) + 0.8 * smooth01((high - y) / 6);
+      if (r >= need || r < 1e-6) continue;
+      out[i] = x * need / r;
+      out[i + 2] = fit.cz + z * need / r;
+    }
+  }
 
-    // Torso, from the crotch up to the neck.
-    final shoulderHalf = (s.shoulder / 2).clamp(12.0, 30.0).toDouble();
-    final torso = <_Ring>[
-      _Ring.girth(crotch, s.hip * 0.9, 0.72),
-      _Ring.girth(hipY, s.hip, 0.72),
-      _Ring.girth((hipY + waistY) / 2, (s.hip + s.waist) / 2, 0.7),
-      _Ring.girth(waistY, s.waist, 0.7),
-      _Ring.girth((waistY + chestY) / 2, (s.waist + s.chest) / 2, 0.68),
-      _Ring.girth(chestY, s.chest, 0.66),
-      _Ring.girth(h * 0.765, s.chest * 0.98, 0.6),
-      _Ring(shoulderY, shoulderHalf, shoulderHalf * 0.42),
-      _Ring.girth(neckY, s.chest * 0.37, 0.9),
-    ];
-    b.tube(torso, 0, 0, MeshPart.skin, capBottom: g == null || g.garment == Garment.top, keep: open);
-
-    // Neck up into the head.
-    final neckTop = h * 0.885;
-    final (na, nb) = ellipseFor(s.chest * 0.37, 0.9);
-    b.tube([_Ring(neckY, na, nb), _Ring(neckTop, na * 0.95, nb * 0.95)], 0, 0, MeshPart.skin);
-
-    // Head: a smooth egg with no face (US-071 AC1).
-    final headCentre = Vec3(0, h * 0.935, 0.8);
-    final headR = Vec3(h * 0.05, h * 0.065, h * 0.058);
-    b.ellipsoid(headCentre, headR, MeshPart.skin);
-    _addHair(b, hair, headCentre, headR, shoulderY);
-
-    // The garment's body part, ring by ring over the torso (US-077).
-    if (g != null) _addGarmentTorso(b, g, s, torso, crotch, hipY, waistY, chestY, shoulderY, coverLow);
-
-    // Legs: thigh, knee, calf and ankle on each side, swung round the hip
-    // for walking (US-076).
-    final legX = math.max(4.0, s.hip / (2 * math.pi) * 0.5);
-    for (final side in const [-1.0, 1.0]) {
-      final x = side * legX;
-      final start = b.points.length;
-      final leg = [
-        _Ring.girth(crotch + h * 0.02, s.hip * 0.58, 0.95),
-        _Ring.girth(crotch - h * 0.08, s.hip * 0.5, 0.95),
-        _Ring.girth(h * 0.29, s.hip * 0.37, 0.95),
-        _Ring.girth(h * 0.2, s.hip * 0.38, 0.95),
-        _Ring.girth(h * 0.06, s.hip * 0.23, 0.95),
-        _Ring.girth(h * 0.015, s.hip * 0.25, 1.6),
-      ].reversed.toList();
-      b.tube(leg, x, 1.5, MeshPart.skin,
-          capBottom: true, capTop: legHem > crotch, keep: (lo, hi) => lo < legHem - 0.01);
-      if (g != null && g.garment != Garment.top) _addGarmentLeg(b, g, s, leg, x, legHem);
-      b.rotateFrom(start, Vec3(x, crotch + h * 0.02, 1.5), aboutX: -side * pose.legSwing);
+  static AvatarMesh _bend(AvatarOutfit o, AvatarPose pose, AvatarMesh? reuse) {
+    final m = BodyModel.instance;
+    final n = m.pointCount;
+    if (_body.length != n * 3) {
+      _body = Float32List(n * 3);
+      _bodyNormals = Float32List(n * 3);
+    }
+    final body = _body, bodyNormals = _bodyNormals;
+    final bones = o.fit.bones(
+        raise: pose.armRaise, armSwing: pose.armSwing, legSwing: pose.legSwing, spread: o.armSpread);
+    o.bodyBones.bend(o.fit.points, bones, body);
+    computeNormals(body, m.triangles, bodyNormals);
+    var floor = double.infinity;
+    for (var i = 1; i < body.length; i += 3) {
+      if (body[i] < floor) floor = body[i];
     }
 
-    // Arms hang a little away from the body, down to the hands, and turn
-    // round the shoulder to raise or swing (US-076).
-    final armTop = shoulderHalf - 3;
-    for (final side in const [-1.0, 1.0]) {
-      final start = b.points.length;
-      final rings = [
-        _Ring.girth(h * 0.48, s.chest * 0.17, 0.9),
-        _Ring.girth(h * 0.55, s.chest * 0.2, 0.9),
-        _Ring.girth(h * 0.64, s.chest * 0.25, 0.9),
-        _Ring.girth(h * 0.74, s.chest * 0.3, 0.9),
-        _Ring.girth(shoulderY - 1, s.chest * 0.3, 0.9),
-      ];
-      b.armTube(rings, side, armTop, MeshPart.skin, keep: (lo, hi) => lo < sleeveEnd - 0.01);
-      if (sleeveEnd.isFinite) {
-        final sleeve = [
-          for (final r in rings)
-            if (r.y >= sleeveEnd - 0.01) _Ring(r.y, r.a * 1.28, r.b * 1.28),
-        ];
-        if (sleeve.first.y > sleeveEnd + 0.01) {
-          final low = _Ring.lerpAt(rings, sleeveEnd);
-          sleeve.insert(0, _Ring(sleeveEnd, low.a * 1.28, low.b * 1.28));
+    final p = reuse?.positions ?? Float32List(o.pointCount * 3);
+    final d = reuse?.normals ?? Float32List(o.pointCount * 3);
+    for (final piece in o.pieces) {
+      final cuts = piece.cuts;
+      if (cuts != null) {
+        var at = 3 * piece.at;
+        for (final c in cuts) {
+          for (var k = 0; k < 3; k++, at++) {
+            final a = 3 * c.a + k, b = 3 * c.b + k;
+            p[at] = body[a] + (body[b] - body[a]) * c.t;
+            d[at] = bodyNormals[a] + (bodyNormals[b] - bodyNormals[a]) * c.t;
+          }
         }
-        b.armTube(sleeve, side, armTop, MeshPart.garment, topY: rings.last.y);
+        continue;
       }
-      final hand = Vec3(side * (armTop + h * 0.035), h * 0.445, 0);
-      b.ellipsoid(hand, Vec3(h * 0.018, h * 0.045, h * 0.012), MeshPart.skin, stacks: 6, slices: 10);
-      b.rotateFrom(start, Vec3(side * armTop, shoulderY - 1, 0),
-          aboutZ: side * pose.armRaise, aboutX: side * pose.armSwing);
+      if (identical(piece, o.skirt?.piece)) {
+        o.skirt!.shape(body, floor, p);
+      } else if (piece.bones != null) {
+        piece.bones!.bend(piece.rest, bones, p, piece.at);
+        if (piece.hangs && pose.legSwing != 0) _drape(o.fit, piece, body, p);
+      } else {
+        p.setAll(3 * piece.at, piece.rest);
+        d.setAll(3 * piece.at, piece.normals!);
+        continue;
+      }
+      computeNormals(p, piece.triangles, d, at: piece.at, count: piece.count);
+    }
+    for (var i = 1; i < p.length; i += 3) {
+      p[i] -= floor;
     }
 
-    // US-072: rings slightly outside the body so they show on top of it.
-    final rings = <String, List<Vec3>>{
-      'chest': _ringPoints(chestY, s.chest * 1.04, 0.66),
-      'waist': _ringPoints(waistY, s.waist * 1.04, 0.7),
-      'hip': _ringPoints(hipY, s.hip * 1.04, 0.72),
-    };
-    return AvatarMesh._(b.points, b.triangles, b.parts, rings, h);
-  }
-
-  /// The room the garment leaves at height [y], blended between the areas
-  /// the shop's chart gives, so the cloth changes smoothly. O(1).
-  static double _roomAt(GarmentLayer g, double y, double hipY, double waistY, double chestY) {
-    final hip = g.roomCm['hip'];
-    final waist = g.roomCm['waist'];
-    final chest = g.roomCm['chest'];
-    // An area the chart leaves out takes its neighbour's room, or a little ease.
-    final hr = hip ?? waist ?? chest ?? 4.0;
-    final wr = waist ?? ((hip != null && chest != null) ? (hip + chest) / 2 : (hip ?? chest ?? 4.0));
-    final cr = chest ?? waist ?? hip ?? 4.0;
-    if (y <= hipY) return hr;
-    if (y <= waistY) return hr + (wr - hr) * (y - hipY) / (waistY - hipY);
-    if (y <= chestY) return wr + (cr - wr) * (y - waistY) / (chestY - waistY);
-    return cr;
-  }
-
-  /// The garment area a band between two heights belongs to, for the fit map.
-  static MeshPart _areaPart(double mid, double hipY, double waistY, double chestY) {
-    final dHip = (mid - hipY).abs();
-    final dWaist = (mid - waistY).abs();
-    final dChest = (mid - chestY).abs();
-    if (dChest <= dWaist && dChest <= dHip) return MeshPart.garmentChest;
-    if (dWaist <= dHip) return MeshPart.garmentWaist;
-    return MeshPart.garmentHip;
-  }
-
-  static void _addGarmentTorso(_Builder b, GarmentLayer g, AvatarShape s, List<_Ring> torso, double crotch,
-      double hipY, double waistY, double chestY, double shoulderY, double coverLow) {
-    // A garment ring sits outside the body ring at the same height: the body
-    // girth plus the room, and never closer than 2.5% outside the skin so a
-    // tight size shows as hugging the body.
-    _Ring dress(_Ring body, double y) {
-      final girth = AvatarMesh.perimeter(body.a, body.b);
-      final room = _roomAt(g, y, hipY, waistY, chestY);
-      final wanted = math.max(girth * 1.025, girth + room);
-      final k = wanted / girth;
-      return _Ring(y, body.a * k, body.b * k);
-    }
-
-    final top = g.garment == Garment.jeans ? waistY : shoulderY;
-    final cloth = <_Ring>[];
-    final low = math.max(coverLow, torso.first.y);
-    cloth.add(dress(_Ring.lerpAt(torso, low), low));
-    for (final r in torso) {
-      if (r.y > low + 0.01 && r.y < top - 0.01) cloth.add(dress(r, r.y));
-    }
-    cloth.add(dress(_Ring.lerpAt(torso, top), top));
-    if (g.garment == Garment.dress) {
-      // The skirt flares from the hip down to the hem, over both legs.
-      final hem = math.max(s.heightCm * 0.05, shoulderY - g.lengthCm);
-      if (hem < crotch) {
-        final hipRing = cloth.first;
-        final skirt = <_Ring>[];
-        for (final t in const [1.0, 0.66, 0.33]) {
-          final y = hem + (crotch - hem) * (1 - t);
-          if (y >= crotch - 0.01) continue;
-          final flare = 1.08 + 0.22 * t;
-          skirt.add(_Ring(y, hipRing.a * flare, hipRing.b * flare * 1.1));
-        }
-        skirt.sort((x, y) => x.y.compareTo(y.y));
-        cloth.insertAll(0, skirt);
+    Uint8List? hidden;
+    final skirt = o.skirt;
+    if (skirt != null) {
+      hidden = reuse?.hidden ?? Uint8List(o.parts.length);
+      final line = skirt.hem + 3.5;
+      final t = o.triangles;
+      for (var i = 0; i < hidden.length; i++) {
+        final under = o.underSkirt[i];
+        hidden[i] = under == 2 ||
+                under == 1 &&
+                    p[3 * t[3 * i] + 1] > line &&
+                    p[3 * t[3 * i + 1] + 1] > line &&
+                    p[3 * t[3 * i + 2] + 1] > line
+            ? 1
+            : 0;
       }
     }
-    b.tube(cloth, 0, 0, MeshPart.garment,
-        capBottom: false,
-        bandPart: (lo, hi) {
-          final mid = (lo + hi) / 2;
-          if (mid < crotch) return MeshPart.garment; // the skirt
-          return _areaPart(mid, hipY, waistY, chestY);
-        });
-  }
-
-  static void _addGarmentLeg(_Builder b, GarmentLayer g, AvatarShape s, List<_Ring> leg, double x, double legHem) {
-    // Jeans and skirts cover the leg from the top down to the hem. Only
-    // jeans draw a trouser leg; a dress's skirt is part of the torso.
-    if (g.garment != Garment.jeans) return;
-    final hipRoom = g.roomCm['hip'] ?? g.roomCm['waist'] ?? 4.0;
-    final k = 1.1 + math.max(0.0, hipRoom) * 0.006;
-    final cloth = <_Ring>[];
-    if (leg.first.y < legHem - 0.01) {
-      final r = _Ring.lerpAt(leg, legHem);
-      cloth.add(_Ring(legHem, r.a * k, r.b * k));
-    }
-    for (final r in leg) {
-      if (r.y >= legHem - 0.01) cloth.add(_Ring(r.y, r.a * k, r.b * k));
-    }
-    b.tube(cloth, x, 1.5, MeshPart.garment, bandPart: (lo, hi) => hi > leg.last.y - 8 ? MeshPart.garmentHip : MeshPart.garment);
-  }
-
-  static List<Vec3> _ringPoints(double y, double girth, double ratio) {
-    final (a, bz) = ellipseFor(girth, ratio);
-    return [
-      for (var i = 0; i < 48; i++)
-        Vec3(a * math.cos(2 * math.pi * i / 48), y, bz * math.sin(2 * math.pi * i / 48)),
-    ];
-  }
-
-  static void _addHair(_Builder b, HairStyle hair, Vec3 c, Vec3 r, double shoulderY) {
-    if (hair == HairStyle.none) return;
-    // A cap over the top and back of the head, a little bigger than the head.
-    final cap = Vec3(r.x * 1.08, r.y * 1.06, r.z * 1.08);
-    b.ellipsoid(c, cap, MeshPart.hair, upperOnly: true);
-    if (hair == HairStyle.long) {
-      b.tube([
-        _Ring(shoulderY + 2, r.x * 1.1, r.z * 0.5),
-        _Ring(c.y, r.x * 1.1, r.z * 0.9),
-      ], 0, c.z - r.z * 0.55, MeshPart.hair, capBottom: true);
-    } else if (hair == HairStyle.bun) {
-      b.ellipsoid(Vec3(c.x, c.y + r.y * 0.75, c.z - r.z * 0.8), Vec3(r.x * 0.45, r.x * 0.45, r.x * 0.45),
-          MeshPart.hair, stacks: 6, slices: 10);
-    }
+    return AvatarMesh._(o, pose, p, d, hidden, floor);
   }
 }
 
-/// One ring of the body: an ellipse at height [y].
-class _Ring {
-  final double y;
-  final double a; // half width
-  final double b; // half depth
-
-  const _Ring(this.y, this.a, this.b);
-
-  factory _Ring.girth(double y, double girth, double depthRatio) {
-    final (a, b) = AvatarMesh.ellipseFor(girth, depthRatio);
-    return _Ring(y, a, b);
-  }
-
-  /// The ring at height [y], blended from the two rings around it in a list
-  /// sorted from the bottom up. O(rings).
-  static _Ring lerpAt(List<_Ring> rings, double y) {
-    if (y <= rings.first.y) return _Ring(y, rings.first.a, rings.first.b);
-    for (var i = 1; i < rings.length; i++) {
-      final lo = rings[i - 1];
-      final hi = rings[i];
-      if (y <= hi.y) {
-        final t = hi.y == lo.y ? 0.0 : (y - lo.y) / (hi.y - lo.y);
-        return _Ring(y, lo.a + (hi.a - lo.a) * t, lo.b + (hi.b - lo.b) * t);
-      }
-    }
-    return _Ring(y, rings.last.a, rings.last.b);
-  }
-}
-
-class _Builder {
-  final List<Vec3> points = [];
-  final List<int> triangles = [];
-  final List<MeshPart> parts = [];
-
-  void _tri(int a, int b, int c, MeshPart part) {
-    triangles
-      ..add(a)
-      ..add(b)
-      ..add(c);
-    parts.add(part);
-  }
-
-  /// Joins rings, listed from the bottom up, into a tube centred at (cx, cz).
-  /// [keep] can leave out a band between two heights (skin under a garment),
-  /// and [bandPart] can give each band its own part (fit map areas).
-  void tube(List<_Ring> rings, double cx, double cz, MeshPart part,
-      {bool capBottom = false,
-      bool capTop = false,
-      bool Function(double lo, double hi)? keep,
-      MeshPart Function(double lo, double hi)? bandPart}) {
-    const n = AvatarMesh._segments;
-    final start = points.length;
-    for (final r in rings) {
-      for (var i = 0; i < n; i++) {
-        final t = 2 * math.pi * i / n;
-        points.add(Vec3(cx + r.a * math.cos(t), r.y, cz + r.b * math.sin(t)));
-      }
-    }
-    _joinRings(start, rings, n, part, keep, bandPart);
-    if (capBottom) _cap(start, n, rings.first.y, cx, cz, part);
-    if (capTop) _cap(start + (rings.length - 1) * n, n, rings.last.y, cx, cz, part);
-  }
-
-  /// Like [tube], but each ring moves out sideways as it goes down, so the
-  /// arm hangs slightly away from the body. [topY] is the shoulder height the
-  /// drop is measured from; a sleeve passes the arm's own so it lines up.
-  void armTube(List<_Ring> rings, double side, double topX, MeshPart part,
-      {double? topY, bool Function(double lo, double hi)? keep}) {
-    const n = AvatarMesh._segments;
-    final start = points.length;
-    final top = topY ?? rings.last.y;
-    for (final r in rings) {
-      final drop = (top - r.y).clamp(0, 200).toDouble();
-      final cx = side * (topX + drop * 0.07);
-      for (var i = 0; i < n; i++) {
-        final t = 2 * math.pi * i / n;
-        points.add(Vec3(cx + r.a * math.cos(t), r.y, r.b * math.sin(t)));
-      }
-    }
-    _joinRings(start, rings, n, part, keep, null);
-  }
-
-  void _joinRings(int start, List<_Ring> rings, int n, MeshPart part, bool Function(double lo, double hi)? keep,
-      MeshPart Function(double lo, double hi)? bandPart) {
-    for (var k = 0; k < rings.length - 1; k++) {
-      final yLo = rings[k].y;
-      final yHi = rings[k + 1].y;
-      if (keep != null && !keep(yLo, yHi)) continue;
-      final band = bandPart == null ? part : bandPart(yLo, yHi);
-      final lo = start + k * n;
-      final hi = lo + n;
-      for (var i = 0; i < n; i++) {
-        final j = (i + 1) % n;
-        _tri(lo + i, lo + j, hi + i, band);
-        _tri(lo + j, hi + j, hi + i, band);
-      }
-    }
-  }
-
-  /// Turns every point added since [from] round [pivot]: first about the
-  /// z axis (raising an arm out to the side), then about the x axis (swinging
-  /// a limb forward or back). O(points turned).
-  void rotateFrom(int from, Vec3 pivot, {double aboutZ = 0, double aboutX = 0}) {
-    if (aboutZ == 0 && aboutX == 0) return;
-    final cz = math.cos(aboutZ);
-    final sz = math.sin(aboutZ);
-    final cx = math.cos(aboutX);
-    final sx = math.sin(aboutX);
-    for (var i = from; i < points.length; i++) {
-      final p = points[i] - pivot;
-      final x1 = p.x * cz - p.y * sz;
-      final y1 = p.x * sz + p.y * cz;
-      final y2 = y1 * cx - p.z * sx;
-      final z2 = y1 * sx + p.z * cx;
-      points[i] = Vec3(pivot.x + x1, pivot.y + y2, pivot.z + z2);
-    }
-  }
-
-  void _cap(int ringStart, int n, double y, double cx, double cz, MeshPart part) {
-    final centre = points.length;
-    points.add(Vec3(cx, y, cz));
-    for (var i = 0; i < n; i++) {
-      _tri(centre, ringStart + i, ringStart + (i + 1) % n, part);
-    }
-  }
-
-  /// An egg shape with radii [r] round [c]. [upperOnly] keeps the top and
-  /// back, for a hair cap.
-  void ellipsoid(Vec3 c, Vec3 r, MeshPart part, {int stacks = 10, int slices = 16, bool upperOnly = false}) {
-    final start = points.length;
-    for (var i = 0; i <= stacks; i++) {
-      final phi = math.pi * i / stacks; // 0 at the top
-      for (var j = 0; j < slices; j++) {
-        final theta = 2 * math.pi * j / slices;
-        points.add(Vec3(
-          c.x + r.x * math.sin(phi) * math.cos(theta),
-          c.y + r.y * math.cos(phi),
-          c.z + r.z * math.sin(phi) * math.sin(theta),
-        ));
-      }
-    }
-    final lastStack = upperOnly ? stacks ~/ 2 : stacks;
-    for (var i = 0; i < lastStack; i++) {
-      for (var j = 0; j < slices; j++) {
-        final a = start + i * slices + j;
-        final b = start + i * slices + (j + 1) % slices;
-        final c2 = a + slices;
-        final d = b + slices;
-        if (upperOnly) {
-          // Keep the cap off the front of the face area: skip points facing the viewer low down.
-          final p = points[c2];
-          if (i >= stacks ~/ 3 && p.z > c.z + r.z * 0.35) continue;
-        }
-        _tri(a, b, c2, part);
-        _tri(b, d, c2, part);
-      }
-    }
-  }
-}
-
-/// Turns the avatar and flattens it onto the screen (US-070), and shades it
-/// with one light from the front left.
+/// Turns the avatar and flattens it onto the screen (US-070), seen from a
+/// little over four body heights away so nearer parts look slightly larger.
 class AvatarProjector {
   /// Turn round the vertical axis, in radians.
   final double yaw;
@@ -583,27 +447,64 @@ class AvatarProjector {
   final double height;
   final double heightCm;
 
-  AvatarProjector({required this.yaw, required this.width, required this.height, required this.heightCm});
+  /// Space kept free at the right for labels.
+  final double labelSpace;
+
+  /// How high and how wide the avatar reaches in its pose, in cm.
+  final double reachCm;
+  final double? radiusCm;
+
+  AvatarProjector({
+    required this.yaw,
+    required this.width,
+    required this.height,
+    required this.heightCm,
+    this.labelSpace = 0,
+    double? reachCm,
+    this.radiusCm,
+  }) : reachCm = reachCm ?? heightCm * 1.02;
+
+  /// The view of [mesh] on a canvas of this size. The avatar and everything
+  /// drawn over it use this, so they always line up.
+  factory AvatarProjector.of(AvatarMesh mesh, double yaw, double width, double height, {double labelSpace = 0}) {
+    final up = smooth01(mesh.pose.armRaise / AvatarPose.armsRaised.armRaise);
+    return AvatarProjector(
+      yaw: yaw,
+      width: width,
+      height: height,
+      heightCm: mesh.heightCm,
+      labelSpace: labelSpace,
+      reachCm: mesh.heightCm * (1.02 + 0.24 * up),
+      radiusCm: mesh.radius,
+    );
+  }
+
+  /// The room labels need beside the avatar on a view this wide.
+  static double labelSpaceFor(double width) => math.min(116, width * 0.3);
 
   late final double _cos = math.cos(yaw);
   late final double _sin = math.sin(yaw);
-  late final double scale = (height * 0.92) / heightCm;
+
+  /// Pixels per cm: as tall as fits, and never wider than the free space.
+  late final double scale = () {
+    final tall = height * 0.90 / reachCm;
+    final r = radiusCm;
+    return r == null ? tall : math.min(tall, (width - labelSpace) * 0.48 / (r * 1.06));
+  }();
+
+  late final double centreX = (width - labelSpace) / 2;
+  late final double floorY = height * 0.955;
+
+  /// How far away the viewer is, and at what height, in cm.
+  late final double distance = heightCm * 4.2;
+  late final double eye = heightCm * 0.55;
 
   /// The point turned by [yaw]. O(1).
   Vec3 turn(Vec3 p) => Vec3(p.x * _cos + p.z * _sin, p.y, -p.x * _sin + p.z * _cos);
 
   /// Screen position of an already turned point: (x, y).
-  (double, double) screen(Vec3 t) => (width / 2 + t.x * scale, height * 0.96 - t.y * scale);
-
-  static const Vec3 _light = Vec3(-0.35, 0.45, 0.82);
-
-  /// Brightness from 0.35 to 1 for a turned triangle, by how much it faces the light.
-  static double shade(Vec3 a, Vec3 b, Vec3 c) {
-    var n = (b - a).cross(c - a);
-    final len = n.length;
-    if (len == 0) return 0.6;
-    if (n.z < 0) n = Vec3(-n.x, -n.y, -n.z); // face the viewer
-    final d = n.dot(_light) / len;
-    return 0.35 + 0.65 * math.min(1.0, math.max(0.0, d));
+  (double, double) screen(Vec3 t) {
+    final k = scale * distance / (distance - t.z);
+    return (centreX + t.x * k, floorY - (t.y - eye) * k - eye * scale);
   }
 }

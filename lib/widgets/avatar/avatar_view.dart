@@ -1,20 +1,28 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
+import '../../services/theme_controller.dart';
 import '../../utils/avatar_mesh.dart';
+import '../../utils/avatar_renderer.dart';
+import 'studio_backdrop.dart';
 
-/// US-070: the 3D avatar, turned by dragging left or right. It stays at the
-/// angle where it is let go (AC2) and faces forward again on a double-tap
-/// (AC3). Turn left and Turn right buttons sit under it for anyone using a
-/// screen reader or who can't drag (AC4).
+/// US-070: the 3D avatar, turned by dragging left or right. A drag keeps a
+/// little momentum and then stays at that angle (AC2), and a double-tap
+/// faces it forward again (AC3). Turn left and Turn right buttons sit under
+/// it for anyone using a screen reader or who can't drag (AC4).
+///
+/// The first avatar shown after the app opens makes one slow turn and
+/// settles facing forward. That and the momentum are left out when the phone
+/// asks for fewer animations.
 ///
 /// [overlay] draws on top of the body at the same angle, for the
-/// measurement rings (US-072) and the fit map labels (US-079).
+/// measurement lines (US-072) and the fit map labels (US-079). The avatar
+/// moves over to leave a column for their labels.
 ///
 /// For try-on (US-077) the garment is painted in [garmentColour]. With the
 /// fit map on (US-079 AC1), [areaColours] paints the chest, waist and hip of
@@ -29,6 +37,9 @@ class AvatarView extends StatefulWidget {
   final Map<String, int>? areaColours;
   final Widget Function(double yaw)? overlay;
 
+  /// Whether this view may play the opening turn.
+  final bool openingTurn;
+
   const AvatarView({
     super.key,
     required this.mesh,
@@ -37,71 +48,121 @@ class AvatarView extends StatefulWidget {
     this.garmentColour,
     this.areaColours,
     this.overlay,
+    this.openingTurn = true,
   });
+
+  /// Set once the opening turn has been shown. Tests set it to skip the turn.
+  static bool openingTurnShown = false;
 
   @override
   State<AvatarView> createState() => _AvatarViewState();
 }
 
 class _AvatarViewState extends State<AvatarView> with SingleTickerProviderStateMixin {
-  /// The current turn in radians; 0 faces forward.
-  double yaw = 0;
-  double _from = 0;
-  late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 350))
-    ..addListener(() => setState(() => yaw = _from * (1 - Curves.easeOut.transform(_back.value))));
+  static const double _radiansPerPixel = 0.012;
+
+  /// The current turn in radians; 0 faces forward. Changing it repaints the
+  /// avatar and its overlay without rebuilding the screen.
+  late final AnimationController _yaw = AnimationController.unbounded(vsync: this, value: 0);
+  final AvatarRenderer _renderer = AvatarRenderer();
+  bool _started = false;
+
+  bool get _still => MediaQuery.of(context).disableAnimations;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!widget.openingTurn || AvatarView.openingTurnShown || _still) return;
+    AvatarView.openingTurnShown = true;
+    _goTo(2 * math.pi, const Duration(milliseconds: 4200), Curves.easeInOutCubic);
+  }
 
   @override
   void dispose() {
-    _back.dispose();
+    _yaw.dispose();
     super.dispose();
   }
 
-  void _drag(DragUpdateDetails d) {
-    _back.stop();
-    setState(() => yaw += d.delta.dx * 0.012);
+  /// Turns to [angle], then counts it from 0 again.
+  void _goTo(double angle, Duration time, Curve curve) {
+    if (_still) {
+      _yaw.value = _short(angle);
+      return;
+    }
+    _yaw.animateTo(angle, duration: time, curve: curve).then((_) {
+      if (mounted) _yaw.value = _short(angle);
+    });
+  }
+
+  /// The same angle between -180 and 180 degrees.
+  static double _short(double angle) {
+    const full = 2 * math.pi;
+    final a = angle % full;
+    if ((a - full).abs() < 1e-9 || a < 1e-9) return 0;
+    return a > math.pi ? a - full : a;
+  }
+
+  void _drag(DragUpdateDetails d) => _yaw.value += d.delta.dx * _radiansPerPixel;
+
+  void _release(DragEndDetails d) {
+    final speed = ((d.primaryVelocity ?? 0) * _radiansPerPixel).clamp(-4.5, 4.5).toDouble();
+    if (_still || speed.abs() < 0.3) return;
+    _yaw.animateWith(FrictionSimulation(0.03, _yaw.value, speed, tolerance: const Tolerance(velocity: 0.03)));
   }
 
   /// AC3: turns back the short way round to face forward.
   void _faceForward() {
-    final full = 2 * math.pi;
-    var y = yaw % full;
-    if (y > math.pi) y -= full;
-    _from = y;
-    _back.forward(from: 0);
+    _yaw.value = _short(_yaw.value);
+    _goTo(0, const Duration(milliseconds: 450), Curves.easeOutCubic);
   }
 
-  void _turn(double by) {
-    _back.stop();
-    setState(() => yaw += by);
-  }
+  void _turn(double by) =>
+      _goTo(_yaw.value + by, const Duration(milliseconds: 350), Curves.easeOutCubic);
 
   @override
   Widget build(BuildContext context) {
+    final overlay = widget.overlay;
     return Column(
       children: [
         Expanded(
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onHorizontalDragDown: (_) => _yaw.stop(),
             onHorizontalDragUpdate: _drag,
+            onHorizontalDragEnd: _release,
             onDoubleTap: _faceForward,
             child: Semantics(
               label: AppStrings.avatarSemantics,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _AvatarPainter(
-                        mesh: widget.mesh,
-                        yaw: yaw,
-                        skin: widget.skinColour,
-                        hair: widget.hairColour,
-                        garment: widget.garmentColour,
-                        areas: widget.areaColours,
+              child: StudioBackdrop(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        painter: AvatarPainter(
+                          mesh: widget.mesh,
+                          yaw: _yaw,
+                          renderer: _renderer,
+                          hasLabels: overlay != null,
+                          dark: ThemeController.instance.isDark,
+                          colours: AvatarColours(
+                            skin: widget.skinColour,
+                            hair: widget.hairColour,
+                            garment: widget.garmentColour,
+                            areas: widget.areaColours,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  if (widget.overlay != null) widget.overlay!(yaw),
-                ],
+                    if (overlay != null)
+                      RepaintBoundary(
+                        child: AnimatedBuilder(animation: _yaw, builder: (_, __) => overlay(_yaw.value)),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -127,68 +188,39 @@ class _AvatarViewState extends State<AvatarView> with SingleTickerProviderStateM
   }
 }
 
-/// Draws the body as flat-shaded triangles, the farthest first so nearer
-/// ones cover them (the painter's algorithm). Per frame: O(t log t) for the
-/// sort of t triangles, about 1,700, well inside 30 frames per second on a
-/// 4 GB phone (US-073 AC2).
-class _AvatarPainter extends CustomPainter {
+/// Paints the avatar and its shadow on the floor. It repaints when [yaw]
+/// moves, at O(points + triangles) a frame (see AvatarRenderer), and never
+/// fits the body or cuts the clothes again.
+class AvatarPainter extends CustomPainter {
   final AvatarMesh mesh;
-  final double yaw;
-  final int skin;
-  final int hair;
-  final int? garment;
-  final Map<String, int>? areas;
+  final Animation<double> yaw;
+  final AvatarRenderer renderer;
+  final AvatarColours colours;
+  final bool hasLabels;
+  final bool dark;
 
-  _AvatarPainter({required this.mesh, required this.yaw, required this.skin, required this.hair, this.garment, this.areas});
-
-  /// The colour for one part: O(1).
-  int _colourOf(MeshPart part) {
-    if (part == MeshPart.hair) return hair;
-    if (!part.isGarment) return skin;
-    final area = part.area;
-    final fit = area == null ? null : areas?[area];
-    return fit ?? garment ?? skin;
-  }
-
-  static Color _shaded(int argb, double light) {
-    int c(int shift) => (((argb >> shift) & 0xFF) * light).round().clamp(0, 255).toInt();
-    return Color.fromARGB(255, c(16), c(8), c(0));
-  }
+  AvatarPainter({
+    required this.mesh,
+    required this.yaw,
+    required this.renderer,
+    required this.colours,
+    this.hasLabels = false,
+    this.dark = false,
+  }) : super(repaint: yaw);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = AvatarProjector(yaw: yaw, width: size.width, height: size.height, heightCm: mesh.heightCm);
-    final turned = [for (final p in mesh.points) proj.turn(p)];
-    final count = mesh.triangleCount;
-    final depth = Float64List(count);
-    final tri = mesh.triangles;
-    for (var t = 0; t < count; t++) {
-      depth[t] = turned[tri[3 * t]].z + turned[tri[3 * t + 1]].z + turned[tri[3 * t + 2]].z;
-    }
-    final order = List<int>.generate(count, (i) => i)..sort((a, b) => depth[a].compareTo(depth[b]));
-
-    final positions = <Offset>[];
-    final colours = <Color>[];
-    for (final t in order) {
-      final a = turned[tri[3 * t]];
-      final b = turned[tri[3 * t + 1]];
-      final c = turned[tri[3 * t + 2]];
-      final colour = _shaded(_colourOf(mesh.parts[t]), AvatarProjector.shade(a, b, c));
-      for (final p in [a, b, c]) {
-        final (x, y) = proj.screen(p);
-        positions.add(Offset(x, y));
-        colours.add(colour);
-      }
-    }
-    canvas.drawVertices(ui.Vertices(ui.VertexMode.triangles, positions, colors: colours), BlendMode.dst, Paint());
+    if (size.isEmpty) return;
+    final view = AvatarProjector.of(mesh, yaw.value, size.width, size.height,
+        labelSpace: hasLabels ? AvatarProjector.labelSpaceFor(size.width) : 0);
+    paintFloorShadow(canvas, Offset(view.centreX, view.floorY), view.scale * mesh.heightCm / 170, dark: dark);
+    final vertices = renderer.render(mesh, colours, view);
+    if (vertices == null) return;
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
+    vertices.dispose();
   }
 
   @override
-  bool shouldRepaint(_AvatarPainter old) =>
-      old.yaw != yaw ||
-      old.mesh != mesh ||
-      old.skin != skin ||
-      old.hair != hair ||
-      old.garment != garment ||
-      old.areas != areas;
+  bool shouldRepaint(AvatarPainter old) =>
+      old.mesh != mesh || old.colours != colours || old.hasLabels != hasLabels || old.dark != dark;
 }

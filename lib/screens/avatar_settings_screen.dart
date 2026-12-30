@@ -68,7 +68,7 @@ class _AvatarSettingsScreenState extends State<AvatarSettingsScreen> {
               children: [
                 SizedBox(
                   height: 300,
-                  child: AvatarView(mesh: m, skinColour: a.skinColour, hairColour: Avatar.hairColour),
+                  child: AvatarView(mesh: m, skinColour: a.skinColour, hairColour: Avatar.hairColour, openingTurn: false),
                 ),
                 const SizedBox(height: 12),
                 Text(AppStrings.noFaceNote, style: TextStyle(color: AppColors.textSecondary, height: 1.4)),
