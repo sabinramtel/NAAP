@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:naap/constants/app_theme.dart';
@@ -19,6 +21,19 @@ void main() {
   Finder artPaint() => find.descendant(of: find.byType(GarmentArt), matching: find.byType(CustomPaint));
 
   GarmentPainter painterOf(WidgetTester tester) => tester.widget<CustomPaint>(artPaint()).painter! as GarmentPainter;
+
+  // The same product without its photo, so the drawing shows.
+  Product drawn(Product p) => Product(
+        id: p.id,
+        name: p.name,
+        brandId: p.brandId,
+        garment: p.garment,
+        look: p.look,
+        styles: p.styles,
+        priceNpr: p.priceNpr,
+        popularity: p.popularity,
+        colorValue: p.colorValue,
+      );
 
   tearDown(() => ThemeController.instance.value = AppAppearance.light);
 
@@ -52,8 +67,21 @@ void main() {
     expect({for (final p in Catalog.products) p.id: p.look}, looks);
   });
 
+  test('every product has a photo in the app', () {
+    for (final p in Catalog.products) {
+      expect(p.imageAsset, 'assets/images/products/${p.id}.jpg');
+      expect(File(p.imageAsset!).existsSync(), isTrue, reason: p.name);
+    }
+  });
+
+  testWidgets('a product with a photo shows it, not the drawing', (tester) async {
+    await tester.pumpWidget(app(ProductImage(product: Catalog.byId('p23')!, height: 170)));
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(GarmentArt), findsNothing);
+  });
+
   testWidgets('with no photo it draws the garment, not an icon', (tester) async {
-    final polo = Catalog.byId('p23')!;
+    final polo = drawn(Catalog.byId('p23')!);
     expect(polo.imageAsset, isNull);
     expect(polo.imageUrl, isNull);
     await tester.pumpWidget(app(ProductImage(product: polo, height: 170)));
@@ -87,11 +115,11 @@ void main() {
     PaintPattern outline(Color color) =>
         paints..path(color: GarmentPainter.outlineColor(color), style: PaintingStyle.stroke, strokeWidth: 4);
 
-    final white = Catalog.byId('p22')!;
+    final white = drawn(Catalog.byId('p22')!);
     await tester.pumpWidget(app(ProductImage(product: white, height: 170)));
     expect(artPaint(), outline(Color(white.colorValue)));
 
-    final navy = Catalog.byId('p02')!;
+    final navy = drawn(Catalog.byId('p02')!);
     await tester.pumpWidget(app(ProductImage(product: navy, height: 170)));
     expect(artPaint(), isNot(outline(Color(navy.colorValue))));
   });
@@ -99,7 +127,7 @@ void main() {
   testWidgets('every card draws in dark mode without throwing', (tester) async {
     ThemeController.instance.value = AppAppearance.dark;
     for (final product in Catalog.products) {
-      await tester.pumpWidget(app(ProductCard(product: product, recommendedSize: 'XXL', onTap: () {})));
+      await tester.pumpWidget(app(ProductCard(product: drawn(product), recommendedSize: 'XXL', onTap: () {})));
       expect(tester.takeException(), isNull, reason: product.name);
       final painter = painterOf(tester);
       expect(painter.dark, isTrue);
