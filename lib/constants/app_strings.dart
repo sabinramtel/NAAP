@@ -1,4 +1,5 @@
 import '../models/family_member.dart';
+import '../models/product.dart';
 import '../services/language_controller.dart';
 
 /// Every piece of text the user sees, in English and Nepali (US-016).
@@ -1221,4 +1222,88 @@ class AppStrings {
   static String get offlineBody =>
       _t("Check your connection, then try again.", "इन्टरनेट जडान जाँचेर फेरि प्रयास गर्नुहोस्।");
 
+  // Sprint 7: ring size from a hand photo (US-092)
+  static String get ringSize => _t("Ring size", "औंठीको साइज");
+  static String get ringHowTitle => _t("Measure your finger on A4 paper", "A4 कागजमा औंला नाप्नुहोस्");
+  static String get ringStep1 => _t("Put a sheet of A4 paper on a table and lay your hand flat on it, fingers apart.",
+      "टेबलमा A4 कागज राखेर त्यसमाथि हात समतल राख्नुहोस्, औंलाहरू छुट्टाछुट्टै राखेर।");
+  static String get ringStep2 => _t("Take the photo from straight above, with all four corners of the paper showing.",
+      "कागजका चारै कुना देखिने गरी ठीक माथिबाट फोटो खिच्नुहोस्।");
+  static String get ringStep3 => _t("Then tap the paper's corners and the two edges of the finger where the ring sits.",
+      "त्यसपछि कागजका कुना र औंठी लगाउने ठाउँमा औंलाका दुवै किनारा थिच्नुहोस्।");
+  static String get tapFingerEdge =>
+      _t("Tap one edge of the finger where the ring sits", "औंठी लगाउने ठाउँमा औंलाको एउटा किनारा थिच्नुहोस्");
+  static String get tapOtherFingerEdge =>
+      _t("Now tap the other edge, straight across", "अब ठीक पारिपट्टिको अर्को किनारा थिच्नुहोस्");
+  static String get ringTapAgain => _t("That width doesn't look right. Tap both edges of the finger again.",
+      "त्यो चौडाइ मिलेको देखिएन। औंलाका दुवै किनारा फेरि थिच्नुहोस्।");
+  static String get fingerWidth => _t("Finger width", "औंलाको चौडाइ");
+  static String get ringSizeUs => _t("US size", "US साइज");
+  static String get ringSizeEu => _t("EU size", "EU साइज");
+  static String get insideDiameter => _t("Inside diameter", "भित्री व्यास");
+  static String get insideCircumference => _t("Inside circumference", "भित्री घेरा");
+  static String get ringSizeNote => _t(
+      "Between two sizes? Pick the bigger one so the ring slides over your knuckle. Any jeweller can match the millimetres to their own chart.",
+      "दुई साइजको बीचमा पर्नुभयो भने ठूलो छान्नुहोस्, ताकि औंठी जोर्नीबाट छिरोस्। जुनसुकै गहना पसलले मिलिमिटर हेरेर आफ्नै साइज मिलाउन सक्छ।");
+
+  // Drawings that stand in for product photos (US-022)
+  /// Read aloud by screen readers, such as "Polo shirt, blue".
+  static String garmentArtLabel(GarmentLook look, String colourId) => "${garmentLook(look)}, ${colourName(colourId)}";
+  static String garmentLook(GarmentLook look) {
+    switch (look) {
+      case GarmentLook.tee:
+        return _t("T-shirt", "टी-सर्ट");
+      case GarmentLook.polo:
+        return _t("Polo shirt", "पोलो सर्ट");
+      case GarmentLook.shirt:
+        return _t("Shirt", "सर्ट");
+      case GarmentLook.kurta:
+        return _t("Kurta", "कुर्ता");
+      case GarmentLook.hoodie:
+        return _t("Hoodie", "हुडी");
+      case GarmentLook.jacket:
+        return _t("Jacket", "ज्याकेट");
+      case GarmentLook.sweatshirt:
+        return _t("Sweatshirt", "स्वेटसर्ट");
+      case GarmentLook.jeans:
+        return _t("Jeans", "जिन्स");
+      case GarmentLook.trousers:
+        return _t("Trousers", "प्यान्ट");
+      case GarmentLook.shorts:
+        return _t("Shorts", "हाफ प्यान्ट");
+      case GarmentLook.leggings:
+        return _t("Leggings", "लेगिङ्स");
+      case GarmentLook.dress:
+        return _t("Dress", "ड्रेस");
+      case GarmentLook.anarkali:
+        return _t("Anarkali", "अनारकली");
+    }
+  }
+
+  static String colourName(String id) {
+    switch (id) {
+      case 'black':
+        return _t("black", "कालो");
+      case 'white':
+        return _t("white", "सेतो");
+      case 'red':
+        return _t("red", "रातो");
+      case 'pink':
+        return _t("pink", "गुलाबी");
+      case 'brown':
+        return _t("brown", "खैरो");
+      case 'orange':
+        return _t("orange", "सुन्तला रङ");
+      case 'yellow':
+        return _t("yellow", "पहेँलो");
+      case 'green':
+        return _t("green", "हरियो");
+      case 'blue':
+        return _t("blue", "निलो");
+      case 'purple':
+        return _t("purple", "बैजनी");
+      default:
+        return _t("grey", "खरानी रङ");
+    }
+  }
 }
