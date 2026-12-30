@@ -6,18 +6,28 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 import '../models/post.dart';
+import '../services/bag_store.dart';
 import '../services/post_store.dart';
+import '../services/size_advice.dart';
+import '../services/size_chart_store.dart';
 import '../utils/share_post.dart';
+import '../widgets/bag/bag_button.dart';
+import '../widgets/size/size_advice_card.dart';
+import '../widgets/size/size_chart_table.dart';
 import '../widgets/social/comments_sheet.dart';
 import '../widgets/social/like_button.dart';
 import '../widgets/social/save_button.dart';
 import '../widgets/social/verified_badge.dart';
 import 'shop/shop_profile_screen.dart';
-import 'size_guide_screen.dart';
+import 'try_on_screen.dart';
 
 /// US-058: the product page for a shop's post. Photos you can swipe (AC2),
 /// shop, name, price, sizes, fabric and care (AC1), the size chart (AC3), and
 /// Try on and Add to bag kept at the bottom while you scroll (AC4).
+/// Sprint 6: my size and how it fits near the top (US-062, US-064, US-067,
+/// US-068), and the shop's size chart (US-066).
+/// Sprint 7: pick a size and add it to the bag (US-084), and Try on opens the
+/// try-on on my avatar (US-077, US-078).
 ///
 /// The post shows at once from memory, then is read fresh from the server so
 /// sold-out sizes are never stale (US-050 AC4). The other photos load only
@@ -36,6 +46,9 @@ class _PostScreenState extends State<PostScreen> {
   List<Uint8List> photos = [];
   bool missing = false;
   int page = 0;
+
+  /// US-084: the size chosen with the chips, or null to use my recommended one.
+  String? size;
 
   @override
   void initState() {
@@ -63,8 +76,42 @@ class _PostScreenState extends State<PostScreen> {
     setState(() => photos = [for (final p in all) base64Decode(p)]);
   }
 
-  void _comingSoon() =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.comingInLaterSprint)));
+  /// US-077, US-078: the try-on screen checks for measurements, an avatar
+  /// and a garment scan itself, and says what is missing.
+  void _tryOn(Post p) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TryOnScreen(post: p, size: size)));
+
+  /// US-084: adds the chosen size, or my recommended size when none is chosen
+  /// (AC2), and says which size went in. A size that isn't my best fit is
+  /// added but flagged (AC3); the same size again raises the quantity (AC4).
+  Future<void> _addToBag(Post p) async {
+    final advice = await SizeAdvice.instance.forPostLoaded(p);
+    final best = advice?.size;
+    final available = [for (final s in p.sizes) if (!p.isSoldOut(s)) s];
+    final chosen = size ?? (best != null && !p.isSoldOut(best) ? best : (available.isEmpty ? null : available.first));
+    if (chosen == null || !mounted) return;
+    final line = await BagStore.instance.add(p, chosen, bestSize: best);
+    if (!mounted) return;
+    final String message;
+    if (size == null && chosen == best) {
+      message = AppStrings.addedYourSize(chosen);
+    } else if (line.notBestSize) {
+      message = AppStrings.addedNotBest(chosen);
+    } else {
+      message = AppStrings.addedSize(chosen);
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(line.qty > 1 ? '$message ${AppStrings.nowInBag(line.qty)}' : message),
+      ));
+  }
+
+  Future<void> _sizeChart(Post p) async {
+    final chart = await SizeChartStore.instance.chart(p.shopId, p.garment);
+    if (!mounted) return;
+    await showSizeChartSheet(context, chart);
+  }
 
   Widget _photos(Post p) {
     final width = MediaQuery.sizeOf(context).width;
@@ -138,6 +185,7 @@ class _PostScreenState extends State<PostScreen> {
         actions: [
           IconButton(tooltip: AppStrings.share, onPressed: () => SharePost.share(p), icon: const Icon(Icons.share_outlined)),
           SaveButton(post: p),
+          const BagButton(),
         ],
       ),
       body: ListView(
@@ -165,25 +213,28 @@ class _PostScreenState extends State<PostScreen> {
                 Text(AppStrings.price(p.priceNpr),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.blue)),
                 const SizedBox(height: 14),
+                // US-062: my size near the top.
+                SizeAdviceCard(post: p),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Text(AppStrings.sizes, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
                     const Spacer(),
-                    TextButton(
-                      onPressed: () =>
-                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SizeGuideScreen())),
-                      child: Text(AppStrings.sizeChart),
-                    ),
+                    // US-066: the shop's own chart, or NAAP's standard one.
+                    TextButton(onPressed: () => _sizeChart(p), child: Text(AppStrings.sizeChart)),
                   ],
                 ),
+                // US-084: tap a size to choose it; tap again to go back to my
+                // recommended size. Sold-out sizes can't be chosen.
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
                     for (final s in p.sizes)
-                      Chip(
+                      ChoiceChip(
                         label: Text(p.isSoldOut(s) ? '$s · ${AppStrings.soldOut}' : s),
-                        backgroundColor: p.isSoldOut(s) ? AppColors.border : AppColors.blueSoft,
+                        selected: size == s,
+                        onSelected: p.isSoldOut(s) ? null : (on) => setState(() => size = on ? s : null),
                       ),
                   ],
                 ),
@@ -218,11 +269,11 @@ class _PostScreenState extends State<PostScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(
             children: [
-              Expanded(child: OutlinedButton(onPressed: _comingSoon, child: Text(AppStrings.tryOn))),
+              Expanded(child: OutlinedButton(onPressed: () => _tryOn(p), child: Text(AppStrings.tryOn))),
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
-                  onPressed: p.isAllSoldOut ? null : _comingSoon,
+                  onPressed: p.isAllSoldOut ? null : () => _addToBag(p),
                   child: Text(p.isAllSoldOut ? AppStrings.soldOut : AppStrings.addToBag),
                 ),
               ),
