@@ -10,11 +10,14 @@ import '../../widgets/primary_button.dart';
 import 'new_post_screen.dart';
 import 'shop_profile_screen.dart';
 import 'shop_signup_screen.dart';
+import 'shop_orders_screen.dart';
+import 'size_chart_upload_screen.dart';
 import 'stock_screen.dart';
 
 /// US-046: the Business workspace. Pending shops see "Waiting for approval"
 /// (AC4); approved shops can post their clothes (US-047), open their shop
-/// page (US-048), carry on with drafts, and see sizes running low (US-050 AC3).
+/// page (US-048), carry on with drafts, see sizes running low (US-050 AC3)
+/// and upload their size chart (US-065).
 class ShopWorkspaceScreen extends StatefulWidget {
   const ShopWorkspaceScreen({super.key});
 
@@ -170,6 +173,20 @@ class _ShopWorkspaceScreenState extends State<ShopWorkspaceScreen> {
           label: AppStrings.myShopPage,
           outlined: true,
           onPressed: () => _open(ShopProfileScreen(shopId: s.id)),
+        ),
+        const SizedBox(height: 10),
+        // US-088: orders for this shop only, with returns to answer (US-090).
+        PrimaryButton(
+          label: AppStrings.shopOrders,
+          outlined: true,
+          onPressed: () => _open(const ShopOrdersScreen()),
+        ),
+        const SizedBox(height: 10),
+        // US-065: the shop's own size chart, used for size advice on its products.
+        PrimaryButton(
+          label: AppStrings.uploadSizeChart,
+          outlined: true,
+          onPressed: () => _open(const SizeChartUploadScreen()),
         ),
         if (drafts.isNotEmpty) ...[
           const SizedBox(height: 22),
