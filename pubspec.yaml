@@ -44,10 +44,21 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# NAAP Launcher Icon Configuration
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: "assets/icon/naap.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#3865E8"
+  adaptive_icon_foreground: "assets/icon/naap.png"
 
 flutter:
   uses-material-design: true
   assets:
+    - assets/icon/
     - assets/images/
   # US-060: Plus Jakarta Sans for headings and titles only (SIL Open Font
   # License, see assets/fonts/OFL.txt). One variable font file covers every
