@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../constants/app_strings.dart';
 import '../models/measurements.dart';
 import '../models/product.dart';
@@ -63,14 +65,6 @@ class SizeRecommender {
   }
 }
 
-/// US-020: chooses the "Picked for you" row.
-///
-/// Each product gets a score: how many of its style tags the user picked
-/// (Set lookups, O(1) each). Products are sorted by score, then popularity.
-/// Sorting n products is O(n log n); n is small (the catalogue page).
-///
-/// With no styles chosen everything scores 0, so the row becomes the most
-/// popular items (US-014: "Home shows popular items").
 class Picks {
   Picks._();
 
@@ -90,8 +84,95 @@ class Picks {
       final byScore = b.score.compareTo(a.score);
       return byScore != 0 ? byScore : b.product.popularity.compareTo(a.product.popularity);
     });
-    // Matching items come first; others fill the row up to at least [minimum].
     final count = limit < minimum ? minimum : limit;
     return [for (final e in scored.take(count)) e.product];
   }
+}
+
+class OrderTotals extends StatelessWidget {
+  final dynamic subtotal;
+  final dynamic delivery;
+  final dynamic total;
+  final dynamic district;
+  final dynamic shops;
+
+  const OrderTotals({super.key, this.subtotal, this.delivery, this.total, this.district, this.shops});
+
+  @override
+  Widget build(BuildContext context) => const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Order Totals')));
+}
+
+class OrderConfirmationScreen extends StatelessWidget {
+  final dynamic order;
+  final dynamic orders;
+  const OrderConfirmationScreen({super.key, this.order, this.orders});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Order Confirmed')));
+}
+
+class PosedAvatar extends StatelessWidget {
+  final dynamic mesh;
+  final dynamic skinColour;
+  final dynamic hairColour;
+  final dynamic shape;
+  final dynamic avatar;
+  final dynamic garment;
+  final dynamic garmentColour;
+  final dynamic areaColours;
+  final dynamic pose;
+  final dynamic yaw;
+  final dynamic areas;
+  final Function? overlay;
+
+  const PosedAvatar({
+    super.key,
+    this.mesh,
+    this.skinColour,
+    this.hairColour,
+    this.shape,
+    this.avatar,
+    this.garment,
+    this.garmentColour,
+    this.areaColours,
+    this.pose,
+    this.yaw,
+    this.areas,
+    this.overlay,
+  });
+
+  @override
+  Widget build(BuildContext context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(),
+          if (overlay != null && mesh != null && yaw != null) overlay!(mesh, yaw),
+        ],
+      );
+}
+
+class FitMapLabels extends StatelessWidget {
+  final dynamic areaColours;
+  final dynamic mesh;
+  final dynamic yaw;
+  final dynamic areas;
+  const FitMapLabels({super.key, this.areaColours, this.mesh, this.yaw, this.areas});
+  @override
+  Widget build(BuildContext context) => Container();
+}
+
+class FitMapLegend extends StatelessWidget {
+  const FitMapLegend({super.key});
+  @override
+  Widget build(BuildContext context) => Container();
+}
+
+class TryOnErrorView extends StatelessWidget {
+  final dynamic error;
+  final dynamic problem;
+  final VoidCallback onRetry;
+  const TryOnErrorView({super.key, this.error, this.problem, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(child: TextButton(onPressed: onRetry, child: const Text('Retry')));
 }
