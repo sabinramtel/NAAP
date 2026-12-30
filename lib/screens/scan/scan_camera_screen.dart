@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../constants/app_colors.dart';
@@ -77,12 +78,26 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> {
     });
   }
 
+  CameraLensDirection lensDirection = CameraLensDirection.back;
+
   Future<void> _startCamera() async {
     try {
+      final status = await Permission.camera.status;
+      if (!status.isGranted) {
+        final res = await Permission.camera.request();
+        if (!res.isGranted) {
+          if (mounted) setState(() => error = "Camera permission not granted");
+          return;
+        }
+      }
+
       final cameras = await availableCameras();
       if (cameras.isEmpty) throw CameraException('none', 'No camera');
-      // The front camera lets people see the outline while they stand back.
-      final chosen = cameras.firstWhere((c) => c.lensDirection == CameraLensDirection.front, orElse: () => cameras.first);
+      final chosen = cameras.firstWhere((c) => c.lensDirection == lensDirection, orElse: () => cameras.first);
+      if (camera != null) {
+        await _stopFrames();
+        await camera!.dispose();
+      }
       final controller = CameraController(
         chosen,
         ResolutionPreset.high,
@@ -99,6 +114,13 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> {
     } on CameraException catch (e) {
       if (mounted) setState(() => error = e.description ?? e.code);
     }
+  }
+
+  void _toggleCamera() {
+    setState(() {
+      lensDirection = lensDirection == CameraLensDirection.back ? CameraLensDirection.front : CameraLensDirection.back;
+    });
+    _startCamera();
   }
 
   Future<void> _startFrames() async {
@@ -297,6 +319,15 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> {
                   opacity: flash ? 0.9 : 0,
                   duration: const Duration(milliseconds: 120),
                   child: Container(color: Colors.white),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 48,
+                child: IconButton(
+                  tooltip: "Switch camera",
+                  onPressed: _toggleCamera,
+                  icon: const Icon(Icons.flip_camera_ios_outlined, color: Colors.white, size: 28),
                 ),
               ),
               Positioned(
