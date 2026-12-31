@@ -1,11 +1,12 @@
+
 import 'package:flutter/material.dart';
 
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
-import '../constants/app_spacing.dart';
 import '../constants/app_strings.dart';
 import '../services/auth_service.dart';
+import '../utils/auth_animations.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/naap_logo.dart';
@@ -14,10 +15,6 @@ import '../widgets/social_button.dart';
 import 'forgot_password_screen.dart';
 import 'sign_up_screen.dart';
 
-/// US-003: log in with email and password. Wrong details show one general message,
-/// and 5 wrong tries in a row pause logins for 5 minutes (see LoginGuard).
-/// US-060: theme type and spacing, Next and Done on the keyboard (Done logs
-/// in), autofill for saved passwords, and the error read out at once.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -29,38 +26,71 @@ class _LoginScreenState extends State<LoginScreen> {
   final formKey = GlobalKey<FormState>();
   final emailController = TextEditingController();
   final passController = TextEditingController();
+
   bool loading = false;
   String? error;
 
   Future<void> _logIn() async {
     setState(() => error = null);
+
     if (!formKey.currentState!.validate()) return;
+
     setState(() => loading = true);
+
     try {
       final user = await AuthService.instance.logIn(
         email: emailController.text,
         password: passController.text,
       );
+
       final next = await AppFlow.screenAfterLogin(user);
+
       if (!mounted) return;
+
       AppFlow.goAndClear(context, next);
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
   Future<void> _google() async {
     try {
       final user = await AuthService.instance.signInWithGoogle();
+
       final next = await AppFlow.screenAfterLogin(user);
+
       if (!mounted) return;
+
       AppFlow.goAndClear(context, next);
     } on AuthException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
     }
+  }
+
+  void _goToSignUp() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => const SignUpScreen(),
+      ),
+    );
+  }
+
+  void _goToForgotPassword() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const ForgotPasswordScreen(),
+      ),
+    );
   }
 
   @override
@@ -72,71 +102,245 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final type = theme.textTheme;
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xxl, AppSpacing.screen, AppSpacing.xl),
-          child: Form(
-            key: formKey,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: NaapLogo(size: 64)),
-                  AppSpacing.gapLg,
-                  Text(AppStrings.welcomeBack, textAlign: TextAlign.center, style: type.headlineLarge),
-                  AppSpacing.gapXs,
-                  Text(AppStrings.logInToSee,
-                      textAlign: TextAlign.center, style: type.bodyLarge?.copyWith(color: AppColors.textSecondary)),
-                  AppSpacing.gapXxl,
-                  AppTextField(
-                    controller: emailController,
-                    label: AppStrings.email,
-                    icon: Icons.mail_outline,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    validator: Validators.email,
+        child: Center(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior:
+            ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 26,
+              vertical: 28,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: 440,
+              ),
+              child: Form(
+                key: formKey,
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+
+                      // NAAP logo animation
+                      const Center(
+                        child: NaapLogo(size: 66),
+                      ).authLogoEntrance(),
+
+                      const SizedBox(height: 30),
+
+                      // Welcome heading
+                      Text(
+                        AppStrings.welcomeBack,
+                        textAlign: TextAlign.center,
+                        style: type.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.8,
+                          color: AppColors.textPrimary,
+                        ),
+                      ).authFadeSlide(delay: 100),
+
+                      const SizedBox(height: 9),
+
+                      // Subtitle
+                      Text(
+                        AppStrings.logInToSee,
+                        textAlign: TextAlign.center,
+                        style: type.bodyLarge?.copyWith(
+                          color: AppColors.textSecondary,
+                          height: 1.5,
+                        ),
+                      ).authFadeSlide(delay: 180),
+
+                      const SizedBox(height: 38),
+
+                      // Email field
+                      AppTextField(
+                        controller: emailController,
+                        label: AppStrings.email,
+                        hint: 'Enter your email address',
+                        icon: Icons.email_outlined,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [
+                          AutofillHints.email,
+                        ],
+                        validator: Validators.email,
+                      ).authFadeSlide(delay: 260),
+
+                      const SizedBox(height: 20),
+
+                      // Password field
+                      AppTextField(
+                        controller: passController,
+                        label: AppStrings.password,
+                        hint: 'Enter your password',
+                        icon: Icons.lock_outline_rounded,
+                        isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [
+                          AutofillHints.password,
+                        ],
+                        onSubmitted: (_) => _logIn(),
+                        validator: (v) => Validators.notEmpty(
+                          v,
+                          AppStrings.enterPassword,
+                        ),
+                      ).authFadeSlide(delay: 340),
+
+                      // Authentication error
+                      if (error != null) ...[
+                        const SizedBox(height: 14),
+
+                        Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            color: AppColors.error.withValues(
+                              alpha: 0.08,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.error.withValues(
+                                alpha: 0.35,
+                              ),
+                            ),
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Row(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.error_outline_rounded,
+                                  color: AppColors.error,
+                                  size: 19,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    error!,
+                                    style: type.bodySmall?.copyWith(
+                                      color: AppColors.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ).authFadeSlide(),
+                      ],
+
+                      const SizedBox(height: 8),
+
+                      // Forgot password
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _goToForgotPassword,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.blue,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 8,
+                            ),
+                          ),
+                          child: Text(
+                            AppStrings.forgotPassword,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ).authFadeSlide(delay: 420),
+
+                      const SizedBox(height: 16),
+
+                      // Login button
+                      PrimaryButton(
+                        label: AppStrings.logIn,
+                        loading: loading,
+                        onPressed: _logIn,
+                      ).authButtonEntrance(delay: 500),
+
+                      const SizedBox(height: 24),
+
+                      // Divider
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: AppColors.border,
+                            ),
+                          ),
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                              ),
+                              child: Text(
+                                'OR CONTINUE WITH',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: type.labelSmall?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 1,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: AppColors.border,
+                            ),
+                          ),
+                        ],
+                      ).authFadeSlide(delay: 560),
+
+                      const SizedBox(height: 24),
+
+                      // Google sign-in
+                      SocialButton(
+                        label: AppStrings.continueWithGoogle,
+                        image: googleImage,
+                        onPressed: _google,
+                      ).authFadeSlide(delay: 620),
+
+                      const SizedBox(height: 30),
+
+                      // Registration navigation
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            'New to NAAP?',
+                            style: type.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _goToSignUp,
+                            child: Text(
+                              'Create account',
+                              style: TextStyle(
+                                color: AppColors.blue,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ).authFadeSlide(delay: 700),
+                    ],
                   ),
-                  AppSpacing.gapMd,
-                  AppTextField(
-                    controller: passController,
-                    label: AppStrings.password,
-                    icon: Icons.lock_outline,
-                    isPassword: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _logIn(),
-                    validator: (v) => Validators.notEmpty(v, AppStrings.enterPassword),
-                  ),
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs, left: AppSpacing.xxs),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(error!, style: type.bodyMedium?.copyWith(color: AppColors.error)),
-                      ),
-                    ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () =>
-                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                      child: Text(AppStrings.forgotPassword),
-                    ),
-                  ),
-                  AppSpacing.gapXs,
-                  PrimaryButton(label: AppStrings.logIn, loading: loading, onPressed: _logIn),
-                  AppSpacing.gapMd,
-                  SocialButton(label: AppStrings.continueWithGoogle, image: googleImage, onPressed: _google),
-                  AppSpacing.gapXs,
-                  TextButton(
-                    onPressed: () =>
-                        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SignUpScreen())),
-                    child: Text(AppStrings.noAccount, textAlign: TextAlign.center),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
