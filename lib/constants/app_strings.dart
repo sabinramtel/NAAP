@@ -791,6 +791,15 @@ class AppStrings {
   // Sprint 6: team review (US-075)
   static String get teamReview => _t("Team review", "टिम समीक्षा");
   static String get teamReviewHelp => _t("Shops, badges and reports", "पसल, ब्याज र रिपोर्ट");
+  static String get adminHome => _t("NAAP Admin", "नाप एडमिन");
+  static String get goToApp => _t("Go to app", "एपमा जानुहोस्");
+  static String reviewShopsCount(String n) => _t("Shops ($n)", "पसल ($n)");
+  static String shopAsked(String ago) => _t("Asked $ago", "$ago अनुरोध गरेको");
+  static String shopWasApproved(String name) => _t("$name is approved", "$name स्वीकृत भयो");
+  static String shopWasRejected(String name) => _t("$name is rejected", "$name अस्वीकृत भयो");
+  static String get shopsNotLoaded => _t("Couldn't load the shops.", "पसलहरू लोड गर्न सकिएन।");
+  static String get yourShopIsOpen =>
+      _t("Your shop is approved. You can post clothes now.", "तपाईंको पसल स्वीकृत भयो। अब लुगा पोस्ट गर्न सक्नुहुन्छ।");
   static String get reviewShops => _t("Shops", "पसल");
   static String get reviewBadges => _t("Badges", "ब्याज");
   static String get reviewReports => _t("Reports", "रिपोर्ट");
