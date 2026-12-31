@@ -39,6 +39,8 @@ dependencies:
   # Reads a photo of a printed size chart on the phone, nothing uploaded (US-065).
   # Loose range so pub picks the one that shares google_mlkit_commons with pose detection.
   google_mlkit_text_recognition: ">=0.13.0 <1.0.0"
+  flutter_animate: ^4.5.2
+  animations: ^3.0.0
 
 dev_dependencies:
   flutter_test:
