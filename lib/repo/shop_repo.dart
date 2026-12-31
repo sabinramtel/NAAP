@@ -19,6 +19,14 @@ class ShopRepo {
     return fresh ? FirebaseRepo.readFresh(ref) : FirebaseRepo.read(ref);
   }
 
+  /// My shop, live, so the waiting screen opens by itself once the team
+  /// approves it. One document: O(1) for each change.
+  Stream<Map<String, dynamic>?> watchMine() {
+    final id = FirebaseRepo.uid;
+    if (id == null) return const Stream.empty();
+    return FirebaseRepo.db.collection('shops').doc(id).snapshots().map((s) => s.data());
+  }
+
   /// Any shop by id, for its profile page (US-048).
   Future<Map<String, dynamic>?> byId(String id, {bool fresh = false}) {
     final ref = FirebaseRepo.db.collection('shops').doc(id);
