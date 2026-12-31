@@ -1,5 +1,8 @@
+
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constants/app_theme.dart';
 import 'firebase_options.dart';
@@ -14,12 +17,30 @@ Future<void> main() async {
   // Connects to the NAAP Firebase project (naap-48a5d). The settings were
   // made by `flutterfire configure`; Android only for now.
   // Not awaited here: the splash shows at once and waits for it itself.
-  final firebaseReady = Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final firebaseReady = _initializeFirebaseAndRememberMe();
   // US-016 and US-060: open in the language and appearance chosen last time.
-  await Future.wait([LanguageController.instance.load(), ThemeController.instance.load()]);
+  await Future.wait([
+    LanguageController.instance.load(),
+    ThemeController.instance.load()
+  ]);
   // US-057: opened from a shared post link. The splash opens it after sign in.
-  SharePost.pendingPostId = SharePost.postIdFrom(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
+  SharePost.pendingPostId = SharePost.postIdFrom(
+    WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+  );
   runApp(NaapApp(firebaseReady: firebaseReady));
+}
+
+Future<void> _initializeFirebaseAndRememberMe() async {
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  final prefs = await SharedPreferences.getInstance();
+  final rememberMe = prefs.getBool('remember_me') ?? false;
+
+  if (!rememberMe) {
+    await FirebaseAuth.instance.signOut();
+  }
 }
 
 class NaapApp extends StatelessWidget {
@@ -32,7 +53,9 @@ class NaapApp extends StatelessWidget {
   /// while NAAP is already open goes straight to that post.
   Route<dynamic>? _route(RouteSettings settings) {
     final id = SharePost.postIdFrom(settings.name);
-    return id == null ? null : MaterialPageRoute(builder: (_) => PostScreen(postId: id));
+    return id == null
+        ? null
+        : MaterialPageRoute(builder: (_) => PostScreen(postId: id));
   }
 
   @override
