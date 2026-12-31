@@ -7,6 +7,7 @@ import 'home_screen.dart';
 import 'saved_screen.dart';
 import 'tabs/coming_soon_tab.dart';
 import 'tabs/profile_tab.dart';
+import 'tabs/try_on_tab.dart';
 
 /// US-018: the five main tabs with a labelled bottom bar.
 ///
@@ -75,8 +76,8 @@ class _MainShellState extends State<MainShell> {
           HomeScreen(scrollController: controllers[0], onOpenTryOn: () => _select(tryOnTab)),
           ComingSoonTab(
               title: AppStrings.tabExplore, icon: Icons.search, scrollController: controllers[1]),
-          ComingSoonTab(
-              title: AppStrings.tabTryOn, icon: Icons.checkroom, scrollController: controllers[2]),
+          // US-083: my avatar and saved try-on looks.
+          TryOnTab(scrollController: controllers[2]),
           // US-056: saved items.
           SavedScreen(scrollController: controllers[3], onExplore: () => _select(0)),
           ProfileTab(scrollController: controllers[4]),
