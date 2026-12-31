@@ -67,9 +67,7 @@ class SizeRecommender {
 
 class Picks {
   Picks._();
-
   static const int minimum = 6;
-
   static List<Product> forUser(List<Product> products, Set<String> styles, {int limit = 10}) {
     int score(Product p) {
       var s = 0;
@@ -175,4 +173,28 @@ class TryOnErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(child: TextButton(onPressed: onRetry, child: const Text('Retry')));
+}
+
+class NotificationSettingsScreen extends StatelessWidget {
+  const NotificationSettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Notifications')));
+}
+
+class OrdersScreen extends StatelessWidget {
+  const OrdersScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Orders')));
+}
+
+class PrivacyScreen extends StatelessWidget {
+  const PrivacyScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Privacy')));
+}
+
+class TeamReviewScreen extends StatelessWidget {
+  const TeamReviewScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Team Review')));
 }
