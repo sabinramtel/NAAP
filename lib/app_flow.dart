@@ -10,6 +10,8 @@ import 'screens/setup/brand_screen.dart';
 import 'screens/setup/fit_screen.dart';
 import 'screens/setup/language_screen.dart';
 import 'screens/setup/style_screen.dart';
+import 'screens/team_review_screen.dart';
+import 'services/admin_store.dart';
 import 'services/auth_service.dart';
 import 'services/language_controller.dart';
 import 'services/profile_store.dart';
@@ -54,7 +56,18 @@ class AppFlow {
   /// "Step 3 of 6" for the app bar of each setup screen.
   static String stepLabel(SetupStep step) => AppStrings.stepOf(step.index + 1, SetupStep.values.length);
 
+  /// Where someone lands after logging in or opening the app. NAAP team
+  /// accounts (US-075) go straight to the review screen and skip setup;
+  /// everyone else gets the app. Both load at the same time.
   static Future<Widget> screenAfterLogin(NaapUser user) async {
+    final admin = AdminStore.instance.isAdminAtStart(); // never throws
+    final app = await appFor(user);
+    return await admin ? const TeamReviewScreen(home: true) : app;
+  }
+
+  /// The app itself: the first missing setup step, or the main tabs. The
+  /// review screen opens this from "Go to app".
+  static Future<Widget> appFor(NaapUser user) async {
     final profile = await ProfileStore.instance.load(user.email);
     // US-016: a user's saved language follows them to this phone.
     final saved = profile?.language;

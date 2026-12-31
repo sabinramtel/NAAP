@@ -20,6 +20,18 @@ class AdminRepo {
 
   static const int page = 20;
 
+  /// The same check from the phone's copy only, for a slow connection.
+  Future<bool> isAdminOnPhone() async {
+    final uid = FirebaseRepo.uid;
+    if (uid == null) return false;
+    try {
+      final ref = FirebaseRepo.db.collection('admins').doc(uid);
+      return (await ref.get(const GetOptions(source: Source.cache))).exists;
+    } catch (_) {
+      return false; // never saved on this phone
+    }
+  }
+
   /// True when my account is on the team's admin list. One read: O(1).
   Future<bool> isAdmin() async {
     final uid = FirebaseRepo.uid;
@@ -28,11 +40,15 @@ class AdminRepo {
     return json != null;
   }
 
-  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> pendingShops() => FirebaseRepo.query(
-        FirebaseRepo.db.collection('shops').where('status', isEqualTo: 'pending').limit(page),
-        key: 'admin-pending-shops',
-        fresh: true,
-      );
+  /// Shops waiting for approval, live: a new shop appears by itself, and one
+  /// that a teammate answers goes away. One more than [page], so the screen
+  /// can tell "20" from "more than 20". O(page) documents at most.
+  Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> pendingShops() => FirebaseRepo.db
+      .collection('shops')
+      .where('status', isEqualTo: 'pending')
+      .limit(page + 1)
+      .snapshots()
+      .map((s) => s.docs);
 
   /// Approve or reject a shop (AC2).
   void setShopStatus(String shopId, String status) => FirebaseRepo.write(

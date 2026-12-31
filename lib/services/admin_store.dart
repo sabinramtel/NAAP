@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/post.dart';
 import '../models/shop.dart';
 import '../repo/admin_repo.dart';
+import '../repo/firebase_repo.dart';
 import 'post_store.dart';
 import 'shop_store.dart';
 
@@ -45,16 +48,58 @@ class AdminStore {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   bool? _isAdmin;
+  String? _askedFor; // the account the answer belongs to
 
   /// Asked once per session; Profile shows Team review only when true (AC1).
-  Future<bool> isAdmin() async => _isAdmin ??= await AdminRepo.instance.isAdmin();
+  Future<bool> isAdmin() async {
+    final uid = FirebaseRepo.uid;
+    final known = _isAdmin;
+    if (known != null && _askedFor == uid) return known;
+    final answer = await AdminRepo.instance.isAdmin();
+    // Someone may have logged out while this was loading.
+    if (uid == FirebaseRepo.uid) {
+      _isAdmin = answer;
+      _askedFor = uid;
+    }
+    return answer;
+  }
 
-  Future<List<Shop>> pendingShops() async => [
-        for (final d in await AdminRepo.instance.pendingShops()) Shop.fromJson(d.id, d.data()),
-      ];
+  /// How long opening the app waits for the team check.
+  static const Duration startWait = Duration(seconds: 2);
+
+  /// The team check when the app opens or someone logs in. On a slow
+  /// connection it uses the phone's copy, and any error means "not on the
+  /// team", so a normal account is never held up or let in by mistake.
+  Future<bool> isAdminAtStart() async {
+    try {
+      return await isAdmin().timeout(startWait);
+    } on TimeoutException {
+      return AdminRepo.instance.isAdminOnPhone();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Shops waiting for approval, live, longest wait first.
+  Stream<List<Shop>> pendingShops() => AdminRepo.instance
+      .pendingShops()
+      .map((docs) => oldestFirst([for (final d in docs) Shop.fromJson(d.id, d.data())]));
+
+  /// O(n log n) for at most 21 shops.
+  static List<Shop> oldestFirst(List<Shop> shops) =>
+      [...shops]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  /// "3", or "20+" when there are more than one page.
+  static String countLabel(int n) => n > AdminRepo.page ? '${AdminRepo.page}+' : '$n';
 
   void decideShop(String shopId, {required bool approve}) {
     AdminRepo.instance.setShopStatus(shopId, approve ? 'approved' : 'rejected');
+    revision.value++;
+  }
+
+  /// Undo for a tap by mistake: the shop waits for an answer again.
+  void undoShop(String shopId) {
+    AdminRepo.instance.setShopStatus(shopId, 'pending');
     revision.value++;
   }
 
@@ -121,5 +166,8 @@ class AdminStore {
     revision.value++;
   }
 
-  void clear() => _isAdmin = null;
+  void clear() {
+    _isAdmin = null;
+    _askedFor = null;
+  }
 }

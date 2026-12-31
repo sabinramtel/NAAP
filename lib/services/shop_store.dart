@@ -29,6 +29,22 @@ class ShopStore {
     return shop;
   }
 
+  /// My shop each time it changes on the server (approved by the team, say).
+  /// Keeps the copy in memory in step, so Profile's chip changes too.
+  Stream<Shop> watchMine() {
+    final uid = FirebaseRepo.uid;
+    if (uid == null) return const Stream.empty();
+    return ShopRepo.instance
+        .watchMine()
+        .where((json) => json != null && uid == FirebaseRepo.uid)
+        .map((json) {
+      final before = _cache[uid];
+      final shop = _cache[uid] = Shop.fromJson(uid, json!);
+      if (before?.status != shop.status) revision.value++;
+      return shop;
+    });
+  }
+
   /// Any shop by id (US-048). From memory when it was read before: O(1).
   Future<Shop?> byId(String id, {bool fresh = false}) async {
     final cached = _cache[id];
