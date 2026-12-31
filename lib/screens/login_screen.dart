@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_flow.dart';
 import '../constants/app_colors.dart';
@@ -28,7 +29,32 @@ class _LoginScreenState extends State<LoginScreen> {
   final passController = TextEditingController();
 
   bool loading = false;
+  bool rememberMe = false;
+  bool rememberMeLoaded = false;
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberMePreference();
+  }
+
+  Future<void> _loadRememberMePreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedPreference = prefs.getBool('remember_me') ?? false;
+
+    if (!mounted) return;
+
+    setState(() {
+      rememberMe = savedPreference;
+      rememberMeLoaded = true;
+    });
+  }
+
+  Future<void> _saveRememberMePreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('remember_me', rememberMe);
+  }
 
   Future<void> _logIn() async {
     setState(() => error = null);
@@ -42,6 +68,8 @@ class _LoginScreenState extends State<LoginScreen> {
         email: emailController.text,
         password: passController.text,
       );
+
+      await _saveRememberMePreference();
 
       final next = await AppFlow.screenAfterLogin(user);
 
@@ -62,6 +90,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _google() async {
     try {
       final user = await AuthService.instance.signInWithGoogle();
+
+      await _saveRememberMePreference();
 
       final next = await AppFlow.screenAfterLogin(user);
 
@@ -126,7 +156,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-
                       // NAAP logo animation
                       const Center(
                         child: NaapLogo(size: 66),
@@ -236,27 +265,78 @@ class _LoginScreenState extends State<LoginScreen> {
                         ).authFadeSlide(),
                       ],
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
 
-                      // Forgot password
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _goToForgotPassword,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.blue,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 8,
+                      // Remember me and Forgot password
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: !rememberMeLoaded || loading
+                                  ? null
+                                  : () {
+                                setState(() {
+                                  rememberMe = !rememberMe;
+                                });
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Checkbox(
+                                      value: rememberMe,
+                                      onChanged:
+                                      !rememberMeLoaded || loading
+                                          ? null
+                                          : (value) {
+                                        setState(() {
+                                          rememberMe =
+                                              value ?? false;
+                                        });
+                                      },
+                                      activeColor: AppColors.blue,
+                                      checkColor: Colors.white,
+                                      visualDensity:
+                                      VisualDensity.compact,
+                                      materialTapTargetSize:
+                                      MaterialTapTargetSize
+                                          .shrinkWrap,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        'Remember me',
+                                        style: type.bodySmall?.copyWith(
+                                          color: AppColors.textPrimary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                          child: Text(
-                            AppStrings.forgotPassword,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
+                          TextButton(
+                            onPressed: _goToForgotPassword,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.blue,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
+                              ),
+                            ),
+                            child: Text(
+                              AppStrings.forgotPassword,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ).authFadeSlide(delay: 420),
 
                       const SizedBox(height: 16),
