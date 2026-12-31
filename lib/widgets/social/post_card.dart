@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_colors.dart';
 import '../../constants/app_strings.dart';
-import '../../services/size_advice.dart';
-import '../../services/size_chart_store.dart';
 import '../../models/post.dart';
 import '../../screens/post_screen.dart';
 import '../../screens/shop/shop_profile_screen.dart';
+import '../../screens/try_on_screen.dart';
+import '../../services/size_advice.dart';
+import '../../services/size_chart_store.dart';
 import '../../utils/share_post.dart';
 import 'comments_sheet.dart';
 import 'like_button.dart';
@@ -17,6 +18,8 @@ import 'verified_badge.dart';
 /// US-052: one post in the feed: shop name, photo, caption and price (AC3),
 /// with like and comments (US-054), share (US-057), save (US-055) and report
 /// (US-059). US-063: the size we recommend, or a nudge to scan, under the price.
+/// US-078: Try on, straight from the feed, in my recommended size. Going back
+/// returns to the same place in the feed, since the feed stays underneath.
 ///
 /// The photo is decoded once per post (Post.coverBytes) and drawn at the
 /// card's width (cacheWidth), not the full photo, to keep memory low.
@@ -97,6 +100,12 @@ class PostCard extends StatelessWidget {
                 icon: Icon(Icons.share_outlined, color: AppColors.textSecondary),
               ),
               const Spacer(),
+              // US-078 AC1.
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TryOnScreen(post: post))),
+                icon: Icon(Icons.checkroom_outlined, color: AppColors.blue),
+                label: Text(AppStrings.tryOn, style: TextStyle(color: AppColors.blue)),
+              ),
               SaveButton(post: post),
             ],
           ),
