@@ -36,9 +36,9 @@ Future<void> _initializeFirebaseAndRememberMe() async {
   );
 
   final prefs = await SharedPreferences.getInstance();
-  final rememberMe = prefs.getBool('remember_me') ?? false;
+  final rememberMe = prefs.getBool('remember_me');
 
-  if (!rememberMe) {
+  if (rememberMe == false) {
     await FirebaseAuth.instance.signOut();
   }
 }
