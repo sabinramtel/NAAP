@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/post.dart';
 import '../repo/post_repo.dart';
+import 'feed_store.dart';
 
 /// Shops' posts (US-047, US-048, US-050), through PostRepo.
 ///
@@ -103,6 +104,7 @@ class PostStore {
     }
     PostRepo.instance.publish(post.id, json, photos);
     _cache[post.id] = full;
+    FeedStore.instance.reset();
     revision.value++;
   }
 
