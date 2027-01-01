@@ -77,19 +77,24 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (isSeller) {
-        final shop = await ShopStore.instance.mine(fresh: true);
-        if (!mounted) return;
+        // Seller Portal login: ensure shop profile exists in Firestore shops/{uid}
+        var shop = await ShopStore.instance.mine(fresh: true);
         if (shop == null) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const ShopkeeperRegistrationScreen()),
-          );
-        } else {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
-            (route) => false,
+          final defaultShopName = user.name.isNotEmpty ? "${user.name}'s Shop" : "My Clothing Shop";
+          await ShopStore.instance.register(
+            name: defaultShopName,
+            pan: "123456789",
+            phone: "9800000000",
+            address: "Kathmandu, Nepal",
           );
         }
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+          (route) => false,
+        );
       } else {
+        // Customer Portal login: open customer experience
         final next = await AppFlow.screenAfterLogin(user);
         if (!mounted) return;
         AppFlow.goAndClear(context, next);
