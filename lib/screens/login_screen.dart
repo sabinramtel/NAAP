@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +6,7 @@ import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
 import '../constants/app_strings.dart';
 import '../services/auth_service.dart';
+import '../services/shop_store.dart';
 import '../utils/auth_animations.dart';
 import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
@@ -14,6 +14,8 @@ import '../widgets/naap_logo.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/social_button.dart';
 import 'forgot_password_screen.dart';
+import 'shop/seller_dashboard_screen.dart';
+import 'shop/shopkeeper_registration_screen.dart';
 import 'sign_up_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -28,6 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passController = TextEditingController();
 
+  bool isSeller = false;
   bool loading = false;
   bool rememberMe = false;
   bool rememberMeLoaded = false;
@@ -41,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _loadRememberMePreference() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedPreference = prefs.getBool('remember_me') ?? false;
+    final savedPreference = prefs.getBool('remember_me') ?? true;
 
     if (!mounted) return;
 
@@ -71,11 +74,26 @@ class _LoginScreenState extends State<LoginScreen> {
 
       await _saveRememberMePreference();
 
-      final next = await AppFlow.screenAfterLogin(user);
-
       if (!mounted) return;
 
-      AppFlow.goAndClear(context, next);
+      if (isSeller) {
+        final shop = await ShopStore.instance.mine(fresh: true);
+        if (!mounted) return;
+        if (shop == null) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const ShopkeeperRegistrationScreen()),
+          );
+        } else {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+            (route) => false,
+          );
+        }
+      } else {
+        final next = await AppFlow.screenAfterLogin(user);
+        if (!mounted) return;
+        AppFlow.goAndClear(context, next);
+      }
     } on AuthException catch (e) {
       if (mounted) {
         setState(() => error = e.message);
@@ -88,6 +106,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _google() async {
+    if (isSeller) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in with email and password for seller accounts.')),
+      );
+      return;
+    }
     try {
       final user = await AuthService.instance.signInWithGoogle();
 
@@ -110,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _goToSignUp() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => const SignUpScreen(),
+        builder: (_) => isSeller ? const ShopkeeperRegistrationScreen() : const SignUpScreen(),
       ),
     );
   }
@@ -161,11 +185,84 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: NaapLogo(size: 66),
                       ).authLogoEntrance(),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 22),
 
-                      // Welcome heading
+                      // Account Type Selector (Customer vs Seller in-place switch)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF3FF),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.all(4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                onTap: () => setState(() => isSeller = false),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: !isSeller ? Colors.white : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: !isSeller
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.05),
+                                              blurRadius: 4,
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Text(
+                                    'Customer',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: !isSeller ? AppColors.blue : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: InkWell(
+                                onTap: () => setState(() => isSeller = true),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: isSeller ? Colors.white : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: isSeller
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.05),
+                                              blurRadius: 4,
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Text(
+                                    'Seller / Shop',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isSeller ? AppColors.blue : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 26),
+
+                      // Heading
                       Text(
-                        AppStrings.welcomeBack,
+                        isSeller ? 'Seller Portal Login' : AppStrings.welcomeBack,
                         textAlign: TextAlign.center,
                         style: type.headlineLarge?.copyWith(
                           fontWeight: FontWeight.w800,
@@ -178,7 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       // Subtitle
                       Text(
-                        AppStrings.logInToSee,
+                        isSeller ? 'Manage your clothing shop, products & orders on NAAP.' : AppStrings.logInToSee,
                         textAlign: TextAlign.center,
                         style: type.bodyLarge?.copyWith(
                           color: AppColors.textSecondary,
@@ -192,7 +289,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       AppTextField(
                         controller: emailController,
                         label: AppStrings.email,
-                        hint: 'Enter your email address',
+                        hint: isSeller ? 'Enter your seller email' : 'Enter your email address',
                         icon: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
@@ -268,55 +365,54 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 12),
 
                       // Remember me and Forgot password
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: !rememberMeLoaded || loading
-                                  ? null
-                                  : () {
-                                setState(() {
-                                  rememberMe = !rememberMe;
-                                });
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Checkbox(
-                                      value: rememberMe,
-                                      onChanged:
-                                      !rememberMeLoaded || loading
-                                          ? null
-                                          : (value) {
-                                        setState(() {
-                                          rememberMe =
-                                              value ?? false;
-                                        });
-                                      },
-                                      activeColor: AppColors.blue,
-                                      checkColor: Colors.white,
-                                      visualDensity:
-                                      VisualDensity.compact,
-                                      materialTapTargetSize:
-                                      MaterialTapTargetSize
-                                          .shrinkWrap,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: !rememberMeLoaded || loading
+                                ? null
+                                : () {
+                              setState(() {
+                                rememberMe = !rememberMe;
+                              });
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Checkbox(
+                                    value: rememberMe,
+                                    onChanged:
+                                    !rememberMeLoaded || loading
+                                        ? null
+                                        : (value) {
+                                      setState(() {
+                                        rememberMe =
+                                            value ?? false;
+                                      });
+                                    },
+                                    activeColor: AppColors.blue,
+                                    checkColor: Colors.white,
+                                    visualDensity:
+                                    VisualDensity.compact,
+                                    materialTapTargetSize:
+                                    MaterialTapTargetSize
+                                        .shrinkWrap,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Remember me',
+                                    style: type.bodySmall?.copyWith(
+                                      color: AppColors.textPrimary,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                    const SizedBox(width: 3),
-                                    Flexible(
-                                      child: Text(
-                                        'Remember me',
-                                        style: type.bodySmall?.copyWith(
-                                          color: AppColors.textPrimary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -343,54 +439,57 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       // Login button
                       PrimaryButton(
-                        label: AppStrings.logIn,
+                        label: isSeller ? 'Seller Log In' : AppStrings.logIn,
                         loading: loading,
                         onPressed: _logIn,
                       ).authButtonEntrance(delay: 500),
 
-                      const SizedBox(height: 24),
+                      if (!isSeller) ...[
+                        const SizedBox(height: 24),
 
-                      // Divider
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
+                        // Divider
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Divider(
+                                color: AppColors.border,
                               ),
-                              child: Text(
-                                'OR CONTINUE WITH',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: type.labelSmall?.copyWith(
-                                  color: AppColors.textSecondary,
-                                  letterSpacing: 1,
-                                  fontWeight: FontWeight.w600,
+                            ),
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'OR CONTINUE WITH',
+                                    style: type.labelSmall?.copyWith(
+                                      color: AppColors.textSecondary,
+                                      letterSpacing: 1,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: AppColors.border,
+                            Expanded(
+                              child: Divider(
+                                color: AppColors.border,
+                              ),
                             ),
-                          ),
-                        ],
-                      ).authFadeSlide(delay: 560),
+                          ],
+                        ).authFadeSlide(delay: 560),
 
-                      const SizedBox(height: 24),
+                        const SizedBox(height: 24),
 
-                      // Google sign-in
-                      SocialButton(
-                        label: AppStrings.continueWithGoogle,
-                        image: googleImage,
-                        onPressed: _google,
-                      ).authFadeSlide(delay: 620),
+                        // Google sign-in
+                        SocialButton(
+                          label: AppStrings.continueWithGoogle,
+                          image: googleImage,
+                          onPressed: _google,
+                        ).authFadeSlide(delay: 620),
+                      ],
 
                       const SizedBox(height: 30),
 
@@ -401,7 +500,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         spacing: 4,
                         children: [
                           Text(
-                            'New to NAAP?',
+                            isSeller ? 'New shop owner?' : 'New to NAAP?',
                             style: type.bodyMedium?.copyWith(
                               color: AppColors.textSecondary,
                             ),
@@ -409,7 +508,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextButton(
                             onPressed: _goToSignUp,
                             child: Text(
-                              'Create account',
+                              isSeller ? 'Register Shop' : 'Create account',
                               style: TextStyle(
                                 color: AppColors.blue,
                                 fontWeight: FontWeight.w700,
