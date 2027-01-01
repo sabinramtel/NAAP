@@ -59,6 +59,8 @@ class ShopStore {
       pan: pan.trim(),
       phone: phone.trim(),
       address: address.trim(),
+      status: ShopStatus.approved,
+      verified: true,
       createdAt: DateTime.now(),
     );
     ShopRepo.instance.register(shop.toJson());
