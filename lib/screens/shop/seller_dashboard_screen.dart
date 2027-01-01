@@ -475,6 +475,49 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     );
   }
 
+  void _editProfile(Shop s) {
+    final nameCtrl = TextEditingController(text: s.name);
+    final bioCtrl = TextEditingController(text: s.bio);
+    final addressCtrl = TextEditingController(text: s.address);
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit Store Profile'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Store Name')),
+              const SizedBox(height: 12),
+              TextField(controller: bioCtrl, decoration: const InputDecoration(labelText: 'Store Bio / Specialty')),
+              const SizedBox(height: 12),
+              TextField(controller: addressCtrl, decoration: const InputDecoration(labelText: 'Store Address')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              await ShopStore.instance.updateMine(
+                name: nameCtrl.text,
+                bio: bioCtrl.text,
+                address: addressCtrl.text,
+              );
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              _loadData();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Store profile updated successfully')));
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ---------- TAB 5: PROFILE & SETTINGS ----------
   Widget _buildProfileTab(Shop s) {
     return ListView(
@@ -488,12 +531,45 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.navy)),
-              const SizedBox(height: 6),
-              Text('PAN: ${s.pan}', style: TextStyle(color: AppColors.textSecondary)),
-              Text('Phone: ${s.phone}', style: TextStyle(color: AppColors.textSecondary)),
-              Text('Address: ${s.address}', style: TextStyle(color: AppColors.textSecondary)),
-              const Divider(height: 28),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: AppColors.blueSoft,
+                    child: Icon(Icons.storefront, color: AppColors.blue, size: 34),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.navy)),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.verified, color: Colors.green, size: 16),
+                            const SizedBox(width: 4),
+                            const Text('PAN Verified & Active', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              _profileRow('Bio / Specialty', s.bio.isNotEmpty ? s.bio : 'Authentic fashion & clothing store on NAAP.'),
+              _profileRow('PAN Number', s.pan),
+              _profileRow('Phone Number', s.phone),
+              _profileRow('Store Address', s.address),
+              _profileRow('Followers', '${s.followers} customers'),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                label: 'Edit Store Profile',
+                outlined: true,
+                onPressed: () => _editProfile(s),
+              ),
+              const SizedBox(height: 12),
               PrimaryButton(
                 label: 'Log Out Seller Account',
                 onPressed: _logOut,
@@ -502,6 +578,19 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _profileRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 110, child: Text(label, style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 13))),
+          Expanded(child: Text(value, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13))),
+        ],
+      ),
     );
   }
 }
