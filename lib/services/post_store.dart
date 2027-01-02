@@ -93,7 +93,7 @@ class PostStore {
   /// Publishes the post: shoppers see it in the feed (US-047 AC3).
   /// Publishing again with the same id replaces it, which is how edits work
   /// (AC4); the like, comment and report counters stay as they were.
-  void publish(Post post, List<String> photos, {required bool isNew}) {
+  Future<void> publish(Post post, List<String> photos, {required bool isNew}) async {
     final full = _withCover(post, photos);
     final json = full.toJson();
     if (!isNew) {
@@ -102,7 +102,7 @@ class PostStore {
         ..remove('comments')
         ..remove('reports');
     }
-    PostRepo.instance.publish(post.id, json, photos);
+    await PostRepo.instance.publish(post.id, json, photos);
     _cache[post.id] = full;
     FeedStore.instance.reset();
     revision.value++;
