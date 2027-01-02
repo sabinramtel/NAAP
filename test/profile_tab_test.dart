@@ -96,13 +96,10 @@ void main() {
     expect(find.text('Tap the heart on a post to keep it here'), findsOneWidget);
   });
 
-  testWidgets('a shopper sees the Sell on NAAP card and Share profile, not Your shop', (tester) async {
+  testWidgets('a shopper sees Share profile, not Sell on NAAP card or Your shop', (tester) async {
     await pumpProfile(tester, shopper);
 
-    expect(find.bySemanticsLabel(AppStrings.sellCardSemantics(AppStrings.sellOnNaap, AppStrings.sellOnNaapHelp)),
-        findsOneWidget);
-    // Shown once, in the card, never also as the header button.
-    expect(find.text(AppStrings.sellOnNaap), findsOneWidget);
+    expect(find.text(AppStrings.sellOnNaap), findsNothing);
     expect(find.text(AppStrings.shareProfile), findsOneWidget);
     expect(find.text(AppStrings.yourShop), findsNothing);
   });
@@ -117,9 +114,8 @@ void main() {
     expect(find.text(AppStrings.tabSaved), findsNothing);
     expect(find.text('Kurta and jackets'), findsOneWidget);
     expect(find.text(AppStrings.pendingApproval), findsOneWidget);
-    expect(find.text(AppStrings.yourShop), findsOneWidget);
+    expect(find.text(AppStrings.shareProfile), findsOneWidget);
     expect(find.text(AppStrings.sellOnNaap), findsNothing); // no card
-    expect(find.text(AppStrings.shareProfile), findsNothing);
     expect(find.byIcon(Icons.grid_on), findsOneWidget);
     expect(find.text(AppStrings.profileNoPosts), findsOneWidget);
   });
