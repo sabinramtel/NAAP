@@ -101,7 +101,11 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on AuthException catch (e) {
       if (mounted) {
-        setState(() => error = e.message);
+        setState(() {
+          error = isSeller
+              ? 'No seller account found with this email, or incorrect password. Please register your shop.'
+              : e.message;
+        });
       }
     } finally {
       if (mounted) {
@@ -203,7 +207,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Expanded(
                               child: InkWell(
-                                onTap: () => setState(() => isSeller = false),
+                                onTap: () {
+                                  setState(() {
+                                    isSeller = false;
+                                    emailController.clear();
+                                    passController.clear();
+                                    error = null;
+                                  });
+                                },
                                 borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -232,7 +243,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             Expanded(
                               child: InkWell(
-                                onTap: () => setState(() => isSeller = true),
+                                onTap: () {
+                                  setState(() {
+                                    isSeller = true;
+                                    emailController.clear();
+                                    passController.clear();
+                                    error = null;
+                                  });
+                                },
                                 borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -343,24 +361,50 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           child: Semantics(
                             liveRegion: true,
-                            child: Row(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.error_outline_rounded,
-                                  color: AppColors.error,
-                                  size: 19,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    error!,
-                                    style: type.bodySmall?.copyWith(
+                                Row(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline_rounded,
                                       color: AppColors.error,
+                                      size: 19,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        error!,
+                                        style: type.bodySmall?.copyWith(
+                                          color: AppColors.error,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (isSeller) ...[
+                                  const SizedBox(height: 10),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton.icon(
+                                      onPressed: () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => const ShopkeeperRegistrationScreen(),
+                                          ),
+                                        );
+                                      },
+                                      icon: const Icon(Icons.storefront, size: 16),
+                                      label: const Text('Register Shop Now'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: AppColors.blue,
+                                        padding: EdgeInsets.zero,
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           ),
