@@ -26,10 +26,10 @@ class ShopRepo {
   }
 
   /// Sends the business account request (US-046).
-  void register(Map<String, dynamic> shop) {
+  Future<void> register(Map<String, dynamic> shop) async {
     final id = FirebaseRepo.uid;
     if (id == null) return;
-    FirebaseRepo.write(FirebaseRepo.db.collection('shops').doc(id).set(shop), 'shop');
+    await FirebaseRepo.db.collection('shops').doc(id).set(shop);
   }
 
   /// The owner edits the shop's name, bio, phone or address (US-048 AC4).
