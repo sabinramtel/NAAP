@@ -59,11 +59,12 @@ class ShopStore {
       pan: pan.trim(),
       phone: phone.trim(),
       address: address.trim(),
-      status: ShopStatus.approved,
-      verified: true,
+      status: ShopStatus.pending,
+      verified: false,
+      followers: 0,
       createdAt: DateTime.now(),
     );
-    ShopRepo.instance.register(shop.toJson());
+    await ShopRepo.instance.register(shop.toJson());
     _cache[uid] = shop;
     revision.value++;
     return shop;
