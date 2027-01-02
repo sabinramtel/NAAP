@@ -150,18 +150,36 @@ class _NewPostScreenState extends State<NewPostScreen> {
 
   /// AC2: every required field is checked and highlighted before publishing.
   Future<void> _publish() async {
+    if (loading) return;
     final fieldsOk = formKey.currentState!.validate();
     setState(() {
       sizesError = sizes.isEmpty ? AppStrings.pickASize : null;
       photosError = photos.isEmpty ? AppStrings.addAPhoto : null;
     });
     if (!fieldsOk || sizesError != null || photosError != null) return;
+
     setState(() => loading = true);
-    await PostStore.instance.publish(_post(), photos, isNew: widget.existing == null || widget.draft);
-    if (!mounted) return;
-    setState(() => loading = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.postPublished)));
-    Navigator.of(context).pop(true);
+    try {
+      await PostStore.instance.publish(
+        _post(),
+        photos,
+        isNew: widget.existing == null || widget.draft,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.postPublished)),
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Publishing failed: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => loading = false);
+      }
+    }
   }
 
   /// US-049: measure the garment on the floor next to an A4 sheet.
