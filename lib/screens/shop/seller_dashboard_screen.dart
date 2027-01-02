@@ -43,7 +43,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     setState(() => loading = true);
     final s = await ShopStore.instance.mine(fresh: true);
     if (s != null) {
-      final pResult = await PostStore.instance.shopPage(s.id);
+      final pResult = await PostStore.instance.shopPage(s.id, fresh: true);
       final oList = await OrderStore.instance.forShop(fresh: true);
       if (mounted) {
         setState(() {
