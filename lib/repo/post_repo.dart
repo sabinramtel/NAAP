@@ -54,7 +54,7 @@ class PostRepo {
   ///
   /// [post] leaves out the like, comment and report counters when editing,
   /// and the merge keeps the ones already saved.
-  void publish(String id, Map<String, dynamic> post, List<String> photos) {
+  Future<void> publish(String id, Map<String, dynamic> post, List<String> photos) async {
     final shop = FirebaseRepo.uid;
     if (shop == null) return;
     final batch = FirebaseRepo.db.batch();
@@ -68,7 +68,7 @@ class PostRepo {
       batch.delete(doc.collection('photos').doc('$i'));
     }
     batch.delete(FirebaseRepo.db.collection('shops').doc(shop).collection('drafts').doc(id));
-    FirebaseRepo.write(batch.commit(), 'publish post');
+    await batch.commit();
   }
 
   /// One published post. [fresh] asks the server, so a product page shows
