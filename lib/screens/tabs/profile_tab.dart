@@ -51,8 +51,6 @@ import '../settings_screen.dart';
 import '../setup/brand_screen.dart';
 import '../setup/fit_screen.dart';
 import '../setup/style_screen.dart';
-import '../shop/shop_signup_screen.dart';
-import '../shop/shop_workspace_screen.dart';
 
 /// Everything the Profile tab shows, read in one go (US-018).
 class ProfileData {
@@ -307,16 +305,6 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
 
   void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
-  /// US-046: shop signup from the Sell on NAAP card. Coming back, my shop is
-  /// read fresh from the server (one document: O(1)), so the card goes and
-  /// Your shop shows without restarting the app.
-  Future<void> _openSignup() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShopSignupScreen()));
-    if (!mounted) return;
-    await ShopStore.instance.mine(fresh: true);
-    if (mounted) _load();
-  }
-
   void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   /// Copies my name for sharing. There is no profile link yet (only posts
@@ -460,7 +448,6 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
   }
 
   Widget _actions(String name) {
-    final shop = data.shop;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 0),
       child: Column(
@@ -477,18 +464,10 @@ class _ProfileTabState extends State<ProfileTab> with TickerProviderStateMixin {
               ),
               AppSpacing.gapXs,
               Expanded(
-                // Never Sell on NAAP here: for a shopper that is the card
-                // below, so the same action never shows twice.
-                child: shop != null
-                    ? _ProfileButton(label: AppStrings.yourShop, onPressed: () => _open(const ShopWorkspaceScreen()))
-                    : _ProfileButton(label: AppStrings.shareProfile, onPressed: () => _shareProfile(name)),
+                child: _ProfileButton(label: AppStrings.shareProfile, onPressed: () => _shareProfile(name)),
               ),
             ],
           ),
-          if (shop == null && loaded) ...[
-            AppSpacing.gapXs,
-            _SellCard(onTap: _openSignup),
-          ],
         ],
       ),
     );
@@ -668,62 +647,7 @@ class _ProfileButton extends StatelessWidget {
   }
 }
 
-/// US-046: the Sell on NAAP card for someone without a shop, like
-/// Instagram's "Switch to a professional account". The whole card is one
-/// tap target, well over 48 px tall, and one item for a screen reader.
-class _SellCard extends StatelessWidget {
-  final VoidCallback onTap;
 
-  const _SellCard({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: AppRadius.cardAll,
-      side: BorderSide(color: AppColors.border),
-    );
-    return Semantics(
-      button: true,
-      label: AppStrings.sellCardSemantics(AppStrings.sellOnNaap, AppStrings.sellOnNaapHelp),
-      excludeSemantics: true,
-      child: Material(
-        color: AppColors.card,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.blue.withValues(alpha: 0.12)),
-                    child: Icon(Icons.storefront_outlined, color: AppColors.blue),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(AppStrings.sellOnNaap,
-                            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
-                        Text(AppStrings.sellOnNaapHelp, style: TextStyle(color: AppColors.textSecondary)),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: AppColors.textSecondary),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// A small "Pending approval" chip under the bio while the team checks a
 /// new shop (US-046).
