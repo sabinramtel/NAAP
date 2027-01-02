@@ -149,7 +149,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
   }
 
   /// AC2: every required field is checked and highlighted before publishing.
-  void _publish() {
+  Future<void> _publish() async {
     final fieldsOk = formKey.currentState!.validate();
     setState(() {
       sizesError = sizes.isEmpty ? AppStrings.pickASize : null;
@@ -157,7 +157,9 @@ class _NewPostScreenState extends State<NewPostScreen> {
     });
     if (!fieldsOk || sizesError != null || photosError != null) return;
     setState(() => loading = true);
-    PostStore.instance.publish(_post(), photos, isNew: widget.existing == null || widget.draft);
+    await PostStore.instance.publish(_post(), photos, isNew: widget.existing == null || widget.draft);
+    if (!mounted) return;
+    setState(() => loading = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.postPublished)));
     Navigator.of(context).pop(true);
   }
